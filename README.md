@@ -19,7 +19,7 @@ Traditional recommender systems are siloed within a single domain (e.g. Steam re
 - **Music characteristics** (`acoustic`, `electronic`, `heavy`, `classical`, `hip-hop`, `pop`, `jazz`, `folk`, `rock`, `instrumental`)
 
 By mapping each item into this shared space, PRISM computes TF-IDF representations and cosine similarity between user taste profiles and catalog items, enabling cross-domain discovery (e.g., matching a dark, atmospheric sci-fi game with melancholic electronic soundscapes and neo-noir sci-fi films).
-
+...
 ---
 
 ## Key Features
