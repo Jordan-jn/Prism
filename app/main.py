@@ -3,6 +3,11 @@ import importlib
 from pathlib import Path
 import sys
 
+# Ensure project root (reco-project) is always in sys.path
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 # Hot-reload src modules during development
 for mod_name in list(sys.modules.keys()):
     if mod_name.startswith("src."):
