@@ -50,10 +50,23 @@ def get_cached_recommender() -> Recommender:
 rec = get_cached_recommender()
 
 with get_session() as sess:
-    # Fetch all candidate recommendations down to 30% match (up to 100)
-    all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.30)
+    # Fetch broad pool across all domains — low threshold to ensure cross-domain results
+    all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.05)
     if not all_recs:
-        all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=15, min_score=0.0)
+        all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=30, min_score=0.0)
+
+    # Guarantee at least some results from each domain if available
+    seen_ids = {r["item_id"] for r in all_recs}
+    for dom in ["game", "movie", "music"]:
+        dom_count = sum(1 for r in all_recs if r["domain"] == dom)
+        if dom_count < 3:
+            extras = rec.recommend(
+                sess, user_id=user_id, domain=dom, k=5, min_score=0.0
+            )
+            for item in extras:
+                if item["item_id"] not in seen_ids:
+                    all_recs.append(item)
+                    seen_ids.add(item["item_id"])
 
 # ── 3. Filter Row with Dynamic Counts ────────────────────────────────────────
 all_cnt = len(all_recs)
@@ -112,8 +125,13 @@ with col_feed:
             unsafe_allow_html=True,
         )
     else:
+        # Rescale scores so top result = 100%, rest are relative
+        max_score = max((item["score"] for item in active_recs), default=1.0)
+        if max_score <= 0:
+            max_score = 1.0
+
         for idx, item in enumerate(active_recs):
-            match_pct = int(item["score"] * 100)
+            match_pct = int((item["score"] / max_score) * 100)
             score_tier = "high" if match_pct >= 80 else ("mid" if match_pct >= 60 else "low")
 
             # Metadata line
@@ -217,11 +235,13 @@ with col_feed:
 # ── 5. Right Column: Your Taste & Similar Taste ──────────────────────────────
 with col_side:
     with get_session() as sess:
-        user_tags = get_user_tags(sess, user_id)
+        # Full taste profile: description tags + tags learned from 3+ star ratings
+        all_taste_tags = rec.get_user_taste_tags(sess, user_id)
+        user_tags = sorted(list(all_taste_tags))
 
-    st.markdown('<div class="taste-section-title">Your taste</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="taste-section-title">Your taste ({len(user_tags)})</div>', unsafe_allow_html=True)
     if user_tags:
-        chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in sorted(user_tags)])
+        chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in user_tags])
         st.markdown(f'<div class="taste-chips-container">{chips_html}</div>', unsafe_allow_html=True)
     else:
         st.caption("No tags yet. Build your profile in My Profile.")
@@ -235,7 +255,7 @@ with col_side:
     else:
         for u in sim_users:
             sim_pct = int(u["similarity"] * 100)
-            shared_tags_str = ", ".join(u["shared_tags"][:3]) if u.get("shared_tags") else "Shared profile vibes"
+            shared_tags_str = ", ".join(u["shared_tags"]) if u.get("shared_tags") else "Shared profile vibes"
             st.markdown(
                 f"""
                 <div class="twin-row">

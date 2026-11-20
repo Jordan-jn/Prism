@@ -97,24 +97,44 @@ def get_user_tags(session: Session, user_id: int) -> List[str]:
 
 
 def set_user_tags(session: Session, user_id: int, tags: List[str], source: str = "user") -> List[str]:
-    """Replace all user tags with the given valid tags."""
+    """Update user tags.
+    - source='user': full replace (user manually chose these exact tags)
+    - source='llm' / 'fallback' / 'demo': merge — add new tags without deleting existing ones
+    """
     valid = validate_tags(tags)
-    
-    # Remove existing
-    session.query(UserTag).filter(UserTag.user_id == user_id).delete()
-    session.flush()
 
-    # Re-insert valid tags
-    for tag_name in valid:
-        tag = session.query(Tag).filter(Tag.name == tag_name).first()
-        if not tag:
-            tag = Tag(name=tag_name)
-            session.add(tag)
-            session.flush()
-        session.add(UserTag(user_id=user_id, tag_id=tag.id, weight=1.0, source=source))
-    
-    session.commit()
-    return valid
+    if source == "user":
+        # Full replace — user explicitly chose these tags via the multiselect
+        session.query(UserTag).filter(UserTag.user_id == user_id).delete()
+        session.flush()
+        for tag_name in valid:
+            tag = session.query(Tag).filter(Tag.name == tag_name).first()
+            if not tag:
+                tag = Tag(name=tag_name)
+                session.add(tag)
+                session.flush()
+            session.add(UserTag(user_id=user_id, tag_id=tag.id, weight=1.0, source=source))
+        session.commit()
+        return valid
+    else:
+        # Merge — LLM/fallback extraction should not wipe manually added tags
+        existing_tag_names = set(
+            t[0] for t in session.query(Tag.name)
+            .join(UserTag, UserTag.tag_id == Tag.id)
+            .filter(UserTag.user_id == user_id)
+            .all()
+        )
+        for tag_name in valid:
+            if tag_name in existing_tag_names:
+                continue
+            tag = session.query(Tag).filter(Tag.name == tag_name).first()
+            if not tag:
+                tag = Tag(name=tag_name)
+                session.add(tag)
+                session.flush()
+            session.add(UserTag(user_id=user_id, tag_id=tag.id, weight=1.0, source=source))
+        session.commit()
+        return list(existing_tag_names | set(valid))
 
 
 def add_rating(session: Session, user_id: int, item_id: int, value: int) -> Rating:
