@@ -12,6 +12,8 @@ from src.auth import (
     register_user,
     authenticate,
     delete_account,
+    is_admin_user,
+    ensure_admin_user,
 )
 
 
@@ -76,3 +78,14 @@ def test_delete_account(session):
     user = register_user(session, "to_delete", "password123")
     assert delete_account(session, user.id) is True
     assert delete_account(session, 999999) is False
+
+
+def test_admin_user_privileges(session):
+    assert is_admin_user("admin") is True
+    assert is_admin_user("ADMIN") is True
+    assert is_admin_user("jordan") is False
+    assert is_admin_user("scifi_user_1") is False
+
+    admin = ensure_admin_user(session, default_password="adminpassword123")
+    assert admin.username == "admin"
+    assert verify_password(admin.password_hash, "adminpassword123") is True

@@ -12,7 +12,7 @@
 | Category | File(s) | # Tests | Result | Notes |
 | :--- | :--- | :---: | :---: | :--- |
 | **Unit — Tags & Mapping** | `test_tags.py` | 4 | ✅ PASS | Tag vocabulary mapping, cap at 6, exclude adults/software rows, audio-valence rules |
-| **Unit — Authentication** | `test_auth.py` | 6 | ✅ PASS | Hash ≠ plaintext, verify true/false, duplicate username rejected, same error for bad user vs bad password |
+| **Unit — Authentication** | `test_auth.py` | 7 | ✅ PASS | Hash ≠ plaintext, verify true/false, duplicate username rejected, same error for bad user vs bad password, admin RBAC detection |
 | **Unit — Tag Extraction** | `test_tag_extraction.py` | 3 | ✅ PASS | Synonyms, empty text → empty list, text > 500 chars handled via fallback |
 | **Data Integrity** | `test_data_prep.py` | 4 | ✅ PASS | Expected columns, no duplicate titles, every item ≥ 2 tags and ≥ 1 mood/theme tag, excluded genres absent |
 | **Database / Functional** | `test_db.py` | 6 | ✅ PASS | Register, add/edit/remove rating, out-of-range rating rejected, duplicate rating rejected, delete account cascades |
@@ -20,7 +20,7 @@
 | **Integration — Recommender** | `test_recommender.py` | 3 | ✅ PASS | Rated items excluded, domain filter, thumbs-down items excluded |
 | **UI Smoke** | `test_app_smoke.py` | 3 | ✅ PASS | Login page renders, wrong password shows error, Profile + Recommendations pages render |
 | **Model — Evaluation Metrics** | `test_evaluation.py` | 8 | ✅ PASS | Hand-computed fixtures: Precision@3=2/3, Recall@3=2/3, NDCG rank-2, catalog coverage, intra-list diversity (identical=0.0, orthogonal=1.0), cross-domain dispersion, Random & Popularity baselines |
-| **TOTAL** | — | **34** | ✅ **ALL PASS** | — |
+| **TOTAL** | — | **35** | ✅ **ALL PASS** | — |
 
 ---
 

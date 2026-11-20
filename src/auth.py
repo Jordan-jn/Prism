@@ -13,6 +13,33 @@ _hasher = PasswordHasher()
 USERNAME_REGEX = re.compile(r"^[a-zA-Z0-9_.-]{3,30}$")
 
 
+ADMIN_USERS = {"admin"}
+
+
+def is_admin_user(username: str) -> bool:
+    """Check if the given username has administrative privileges."""
+    return (username or "").strip().lower() in ADMIN_USERS
+
+
+def ensure_admin_user(session: Session, default_password: str = "admin123") -> User:
+    """Ensure the unified default admin account exists in the database."""
+    admin = session.query(User).filter(User.username == "admin").first()
+    if not admin:
+        admin = User(
+            username="admin",
+            password_hash=hash_password(default_password),
+            email="admin@prism.local",
+            is_public=True,
+            is_demo=False,
+        )
+        session.add(admin)
+        session.flush()
+        profile = Profile(user_id=admin.id, description="PRISM System Administrator")
+        session.add(profile)
+        session.commit()
+    return admin
+
+
 def hash_password(password: str) -> str:
     """Hash a clear-text password using Argon2id with salt."""
     return _hasher.hash(password)

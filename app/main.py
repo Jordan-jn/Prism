@@ -12,6 +12,7 @@ for mod_name in list(sys.modules.keys()):
             pass
 
 import streamlit as st
+from src.auth import ensure_admin_user, is_admin_user
 from src.db import get_session, init_db, load_items
 from src.models import User
 
@@ -27,6 +28,8 @@ st.set_page_config(
 def setup_database() -> bool:
     init_db()
     load_items()
+    with get_session() as sess:
+        ensure_admin_user(sess)
     return True
 
 setup_database()
@@ -90,6 +93,11 @@ else:
     else:
         pages = [reco_page, profile_page, settings_page]
 
+    # Admin Unified Access: add administrative dashboard if user has admin privileges
+    if is_admin_user(st.session_state.get("username", "")):
+        admin_page = st.Page("views/admin.py", title="Admin Dashboard", icon=":material/shield_person:")
+        pages.append(admin_page)
+
     pg = st.navigation(pages)
 
 # Render main page content and navigation
@@ -99,6 +107,10 @@ pg.run()
 if "username" in st.session_state:
     uname = st.session_state["username"]
     initials = uname[:2].upper()
+    is_admin = is_admin_user(uname)
+    status_label = "Administrator 🛡️" if is_admin else "Signed in"
+    status_color = "var(--accent, #2563EB)" if is_admin else "var(--text-muted, #8A8A93)"
+
     with st.sidebar:
         st.markdown(
             f"""
@@ -107,7 +119,7 @@ if "username" in st.session_state:
                     <div class="user-avatar">{initials}</div>
                     <div>
                         <div class="user-name">{uname}</div>
-                        <div class="user-status">Signed in</div>
+                        <div class="user-status" style="color: {status_color}; font-weight: {'600' if is_admin else '400'};">{status_label}</div>
                     </div>
                 </div>
             </div>
