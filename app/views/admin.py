@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy import func
 
-from src.auth import is_admin_user
+from src.auth import delete_account, is_admin_user
 from src.config import ITEMS_CSV
 from src.db import get_session
 from src.models import Feedback, Item, ItemTag, Profile, Rating, Tag, User, UserTag
@@ -131,6 +131,37 @@ with tab_users:
         df_users = pd.DataFrame(data)
         st.dataframe(df_users, use_container_width=True, hide_index=True)
         st.caption(f"Showing {len(df_users)} user accounts.")
+
+        st.markdown("---")
+        st.markdown("#### 🗑️ Remove User Account")
+        st.caption("Permanently delete a user account from the system. This safely cascades and removes all their ratings, tags, and profile data.")
+
+        deletable_users = [u for u in user_rows if not is_admin_user(u[1])]
+        if deletable_users:
+            user_options = {u[0]: f"{u[1]} (ID: {u[0]} · {u[4]} ratings)" for u in deletable_users}
+            col_sel, col_btn = st.columns([3, 1])
+            with col_sel:
+                target_uid = st.selectbox(
+                    "Select user to delete",
+                    options=list(user_options.keys()),
+                    format_func=lambda x: user_options[x],
+                    label_visibility="collapsed",
+                )
+            with col_btn:
+                btn_delete = st.button("🗑️ Delete Account", type="primary", use_container_width=True)
+
+            if btn_delete and target_uid:
+                target_name = user_options[target_uid].split()[0]
+                with get_session() as sess:
+                    success = delete_account(sess, target_uid)
+                if success:
+                    st.toast(f"User '{target_name}' deleted successfully.", icon="✅")
+                    st.success(f"User account '{target_name}' (ID: {target_uid}) was permanently deleted from the database.")
+                    st.rerun()
+                else:
+                    st.error("Failed to delete user account.")
+        else:
+            st.info("No non-admin users available to delete.")
     else:
         st.info("No users match the search filter.")
 
