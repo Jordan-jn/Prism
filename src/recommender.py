@@ -66,26 +66,20 @@ class Recommender:
 
         return tags
 
-    def recommend(
+    def recommend_for_profile(
         self,
-        session: Session,
-        user_id: int,
+        ratings: List[Tuple[int, float]],
+        desc_tags: List[str],
+        disliked_ids: Optional[Set[int]] = None,
         domain: Optional[str] = None,
         k: int = 10,
         min_score: float = 0.0,
+        exclude_item_ids: Optional[Set[int]] = None,
+        session: Optional[Session] = None,
     ) -> List[Dict[str, Any]]:
-        """Generate top-K recommendations across domains.
-        
-        Combines ratings profile and taste description profile with dynamic weighting alpha.
-        """
-        # 1. Ratings profile
-        user_ratings = (
-            session.query(Rating.item_id, Rating.value)
-            .filter(Rating.user_id == user_id)
-            .all()
-        )
-        rated_item_ids = {r[0] for r in user_ratings}
-        pos_ratings = [(r[0], r[1]) for r in user_ratings if r[1] >= 3]
+        """Generate recommendations directly from ratings and tags (ideal for evaluation & fast scoring)."""
+        rated_item_ids = {r[0] for r in ratings}
+        pos_ratings = [(r[0], r[1]) for r in ratings if r[1] >= 3]
 
         profile_notes = None
         if pos_ratings:
@@ -96,7 +90,7 @@ class Recommender:
                 if idx is not None:
                     vectors.append(self.item_matrix[idx].toarray()[0])
                     weights.append(val)
-                else:
+                elif session is not None:
                     custom_tags = (
                         session.query(Tag.name)
                         .join(ItemTag, ItemTag.tag_id == Tag.id)
@@ -111,19 +105,10 @@ class Recommender:
             if vectors:
                 profile_notes = np.average(vectors, axis=0, weights=weights).reshape(1, -1)
 
-        # 2. Description profile
-        desc_tags = (
-            session.query(Tag.name)
-            .join(UserTag, UserTag.tag_id == Tag.id)
-            .filter(UserTag.user_id == user_id)
-            .all()
-        )
-        desc_tag_names = [t[0] for t in desc_tags]
         profile_desc = None
-        if desc_tag_names:
-            profile_desc = self.vectorizer.transform([" ".join(desc_tag_names)])
+        if desc_tags:
+            profile_desc = self.vectorizer.transform([" ".join(desc_tags)])
 
-        # 3. Compute cosine similarities
         s_notes = (
             cosine_similarity(profile_notes, self.item_matrix)[0]
             if profile_notes is not None
@@ -135,7 +120,6 @@ class Recommender:
             else None
         )
 
-        # 4. Hybrid score combination
         if s_notes is not None and s_desc is not None:
             alpha = min(len(pos_ratings) / 10.0, 1.0)
             final_scores = alpha * s_notes + (1.0 - alpha) * s_desc
@@ -144,16 +128,21 @@ class Recommender:
         elif s_desc is not None:
             final_scores = s_desc
         else:
-            return []  # Empty profile -> empty recommendation
+            return []
 
-        # 5. Exclusions: all rated items and thumbs-down items
-        disliked_ids = get_user_disliked_items(session, user_id)
-        excluded_ids = rated_item_ids | disliked_ids
+        excluded_ids = set(rated_item_ids)
+        if disliked_ids:
+            excluded_ids |= set(disliked_ids)
+        if exclude_item_ids:
+            excluded_ids |= set(exclude_item_ids)
 
-        # 6. Filtering & Ranking
-        user_taste_tags = self.get_user_taste_tags(session, user_id)
+        user_taste_tags = set(desc_tags)
+        for item_id, _ in pos_ratings:
+            idx = self.item_id_to_idx.get(item_id)
+            if idx is not None:
+                user_taste_tags.update(self.item_tags.iloc[idx].split())
+
         ranked_indices = np.argsort(final_scores)[::-1]
-
         target_domain = domain.lower() if domain and domain.lower() != "all" else None
         results: List[Dict[str, Any]] = []
         creator_counts: Dict[str, int] = {}
@@ -178,7 +167,6 @@ class Recommender:
                     continue
                 creator_counts[creator] = creator_counts.get(creator, 0) + 1
 
-            # Shared explanation tags
             item_tag_set = set(str(row["tags"]).split())
             shared = sorted(list(item_tag_set & user_taste_tags))
 
@@ -198,6 +186,42 @@ class Recommender:
                 break
 
         return results
+
+    def recommend(
+        self,
+        session: Session,
+        user_id: int,
+        domain: Optional[str] = None,
+        k: int = 10,
+        min_score: float = 0.0,
+    ) -> List[Dict[str, Any]]:
+        """Generate top-K recommendations across domains.
+        
+        Combines ratings profile and taste description profile with dynamic weighting alpha.
+        """
+        user_ratings = (
+            session.query(Rating.item_id, Rating.value)
+            .filter(Rating.user_id == user_id)
+            .all()
+        )
+        desc_tags = (
+            session.query(Tag.name)
+            .join(UserTag, UserTag.tag_id == Tag.id)
+            .filter(UserTag.user_id == user_id)
+            .all()
+        )
+        desc_tag_names = [t[0] for t in desc_tags]
+        disliked_ids = get_user_disliked_items(session, user_id)
+
+        return self.recommend_for_profile(
+            ratings=user_ratings,
+            desc_tags=desc_tag_names,
+            disliked_ids=disliked_ids,
+            domain=domain,
+            k=k,
+            min_score=min_score,
+            session=session,
+        )
 
     def similar_users(self, session: Session, user_id: int, k: int = 3) -> List[Dict[str, Any]]:
         """Find other users with similar taste based on tag overlap (P2 feature)."""

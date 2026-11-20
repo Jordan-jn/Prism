@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 # Base paths
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
+REPORTS_DIR = ROOT_DIR / "reports"
 ITEMS_CSV = DATA_DIR / "items.csv"
 TAGS_CSV = DATA_DIR / "tags.csv"
 
