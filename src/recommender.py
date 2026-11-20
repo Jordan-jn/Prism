@@ -232,7 +232,7 @@ class Recommender:
         other_users = (
             session.query(User)
             .filter(User.id != user_id, User.is_public == True)
-            .limit(50)
+            .limit(200)
             .all()
         )
 

@@ -228,7 +228,7 @@ with col_side:
 
     st.markdown('<div class="taste-section-title taste-similar-title">Similar Taste</div>', unsafe_allow_html=True)
     with get_session() as sess:
-        sim_users = rec.similar_users(sess, user_id=user_id, k=5)
+        sim_users = rec.similar_users(sess, user_id=user_id, k=10)
 
     if not sim_users:
         st.caption("No public members with overlapping taste tags yet.")
