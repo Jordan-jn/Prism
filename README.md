@@ -68,7 +68,7 @@ reco-project/
 ├── styles/
 │   ├── theme.css                 # Editorial typography and light mode design system
 │   └── dark.css                  # High-contrast dark theme overrides
-├── tests/                        # 26 comprehensive pytest test suites
+├── tests/                        # 34 comprehensive pytest test suites (unit, integration, model, UI smoke)
 ├── docs/                         # Requirements, architecture diagrams, and mockups
 └── requirements.txt              # Production and test dependencies
 ```
@@ -117,7 +117,14 @@ Open your browser at `http://localhost:8501`. You can sign in using any demo acc
 ```bash
 pytest -q
 ```
-All 26 test suites cover authentication, database constraints, recommendation math, and UI smoke testing.
+All 34 test cases cover authentication, database constraints, recommendation math, offline evaluation metrics, and UI smoke testing.
+
+### 6. Run Offline Evaluation
+
+```bash
+python -m src.evaluation
+```
+Outputs results to `reports/evaluation_results.csv` and `reports/evaluation_summary.md`.
 
 ---
 
