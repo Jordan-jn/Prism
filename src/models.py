@@ -128,3 +128,8 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="feedback")
+
+
+# Configure all mappers once all classes are defined so relationships resolve in any import order
+from sqlalchemy.orm import configure_mappers
+configure_mappers()

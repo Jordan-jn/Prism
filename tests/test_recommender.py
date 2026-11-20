@@ -4,7 +4,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.models import Base, Item
+from src.models import Base, Item, User, Tag, ItemTag, UserTag, Rating, Feedback
 from src.auth import register_user
 from src.profile_service import add_rating, set_user_tags
 from src.feedback import record_feedback

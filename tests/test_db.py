@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
-from src.models import Base, User, Profile, Item, Tag, Rating, Feedback
+from src.models import Base, User, Profile, Item, Tag, Rating, Feedback, ItemTag, UserTag
 from src.db import _set_sqlite_pragma
 
 
