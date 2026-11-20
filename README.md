@@ -1,6 +1,6 @@
 # PRISM · Cross-Domain Recommendation System
 
-[![PRISM Tests](https://github.com/Jordan-jn/prism/actions/workflows/tests.yml/badge.svg)](https://github.com/Jordan-jn/prism/actions)
+[![PRISM Tests](https://github.com/Jordan-jn/Prism/actions/workflows/tests.yml/badge.svg)](https://github.com/Jordan-jn/Prism/actions)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Streamlit 1.67](https://img.shields.io/badge/streamlit-1.67-red.svg)](https://streamlit.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
