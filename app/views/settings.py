@@ -9,7 +9,22 @@ username = st.session_state.get("username", "")
 
 st.title("Account Settings")
 
-# 1. Profile Visibility
+# 1. Appearance
+st.markdown("#### Appearance")
+current_dark = st.session_state.get("dark_mode", False)
+is_dark = st.toggle(
+    "Dark Mode",
+    value=current_dark,
+    key="settings_dark_mode_toggle",
+)
+if is_dark != current_dark:
+    st.session_state["dark_mode"] = is_dark
+    st.query_params["dark"] = "1" if is_dark else "0"
+    st.rerun()
+
+st.divider()
+
+# 2. Profile Visibility
 st.markdown("#### Profile Visibility")
 with get_session() as sess:
     user = sess.query(User).filter(User.id == user_id).first()

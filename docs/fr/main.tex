@@ -1,0 +1,603 @@
+% ============================================================
+%  Cahier des charges - Application de recommandation
+%  À compiler avec pdfLaTeX (Overleaf : compilateur par défaut).
+%  Les images sont dans le dossier images/.
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}\IfFileExists{microtype.sty}{\usepackage{microtype}}{}}{}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=accent]{hyperref}
+
+% ---------- Couleurs ----------
+\definecolor{accent}{HTML}{2563EB}
+\definecolor{soft}{HTML}{DCE9F8}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{quiet}{HTML}{6B7280}
+
+% ---------- Titres ----------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}[{\color{accent}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{quiet}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{20pt}{10pt}
+\titlespacing*{\subsection}{0pt}{14pt}{6pt}
+
+% ---------- En-tête / pied de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{quiet}Cahier des charges}
+\fancyhead[R]{\small\color{quiet}Application de recommandation multi-domaines}
+\fancyfoot[C]{\small\color{quiet}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Paragraphes et listes ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ---------- Encadré ----------
+\newtcolorbox{note}[1][]{colback=soft!45,colframe=accent,boxrule=0.6pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+
+% ---------- Figures ----------
+\newcommand{\fig}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=#3\textheight,keepaspectratio]{images/#1}
+    \caption{#2}
+  \end{figure}}
+
+\begin{document}
+
+% ============================================================
+%  PAGE DE GARDE
+% ============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\color{accent}\rule{\linewidth}{2.5pt}}\\[1.4cm]
+  {\fontsize{32}{38}\selectfont\bfseries Cahier des charges\par}
+  \vspace{0.7cm}
+  {\LARGE Application web de recommandation\\[0.2cm] de jeux, films et musiques\par}
+  \vspace{0.8cm}
+  {\large Projet de génie logiciel et de data science\par}
+  \vspace{1.0cm}
+  {\color{accent}\rule{\linewidth}{2.5pt}}\\[2.2cm]
+  \begin{tabular}{r@{\hspace{1em}}l}
+    \textbf{Auteur} & [Prénom NOM] \\
+    \textbf{Encadrant} & [Nom de l’enseignant] \\
+    \textbf{Établissement} & [Nom de l’établissement] \\
+    \textbf{Version} & 2.0 \\
+    \textbf{Date} & novembre 2026 \\
+  \end{tabular}
+  \vfill
+  {\small\color{quiet} Mots-clés : système de recommandation, LLM, Streamlit, scikit-learn, UML, CRISP-DM\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Présentation du projet}
+% ============================================================
+
+\subsection{Contexte et problématique}
+Les plateformes de recommandation actuelles (Netflix, Spotify, Steam) ne recommandent que dans leur propre domaine. Une personne qui aime l’ambiance sombre et l’histoire riche d’un jeu vidéo ne reçoit jamais de suggestions de films ou de musiques qui partagent la même sensibilité.
+
+Ce projet propose une application web où chaque utilisateur construit un profil composé des jeux, films et musiques qu’il aime, accompagné d’une description libre de ses goûts. L’application lui recommande ensuite des contenus dans les trois domaines à la fois.
+
+\subsection{Objectifs}
+\begin{itemize}
+  \item \textbf{Objectif principal} : recommander des jeux, des films et des musiques à partir du profil de l’utilisateur (notes, mots-clés, description libre analysée par un LLM) et de la similarité de contenu entre les items.
+  \item \textbf{Objectifs pédagogiques} : appliquer les étapes du génie logiciel (capture des besoins, conception UML, programmation, tests, déploiement) et une méthodologie de gestion de projet adaptée (CRISP-DM).
+  \item \textbf{Objectif technique} : utiliser des bibliothèques simples (Streamlit, SQLite, pandas, scikit-learn) et un LLM, avec un mode de repli lorsque le LLM n’est pas disponible.
+\end{itemize}
+
+\subsection{Périmètre et priorités}
+Chaque fonctionnalité reçoit une priorité :
+
+\begin{note}
+  \textbf{P1} : indispensable, réalisé dans le prototype.\quad
+  \textbf{P2} : important, planifié après le prototype.\quad
+  \textbf{P3} : optionnel, présenté dans les perspectives si le temps manque.
+\end{note}
+
+\textbf{Inclus (P1 et P2).} Comptes utilisateurs, profil avec trois catalogues et description libre, extraction de tags par LLM avec repli TF-IDF, onglet Recommandations avec filtre par domaine, retours (pouce levé ou baissé), petit encart « Utilisateurs recommandés », classifieur de tags entraîné, évaluation hors ligne.
+
+\textbf{Optionnel (P3).} Onglet Communauté (liste simple des profils), recherche d’utilisateurs, modèle de classement entraîné, filtrage collaboratif.
+
+\textbf{Exclus.} Messagerie et amis, application mobile native, lecture ou streaming des contenus, récupération de mot de passe par e-mail.
+
+\subsection{Acteurs}
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}p{3.4cm}X@{}}
+\toprule
+\textbf{Acteur} & \textbf{Type} & \textbf{Rôle} \\
+\midrule
+Utilisateur & Principal & Crée son compte, remplit son profil et consulte les recommandations. \\
+Administrateur & Principal (technique) & Importe et nettoie les données, lance l’évaluation (via des scripts). \\
+Service LLM & Secondaire (externe) & Transforme la description libre en tags de la liste autorisée. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Besoins fonctionnels}
+% ============================================================
+\begin{center}
+\small
+\rowcolors{2}{soft!30}{white}
+\begin{longtable}{@{}p{1.1cm}p{12.4cm}p{1.2cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Exigence} & \textbf{Prio.} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Exigence} & \textbf{Prio.} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Comptes}} \\
+F1 & Inscription avec un nom d’utilisateur unique, un mot de passe (stocké haché) et un e-mail facultatif. & P1 \\
+F2 & Connexion et déconnexion. & P1 \\
+F3 & Suppression du compte et de toutes les données associées. & P2 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Profil et catalogues}} \\
+F4 & Page de profil avec trois catalogues : jeux, films et musiques. & P1 \\
+F5 & Recherche dans la base d’items avec suggestions pendant la saisie. & P1 \\
+F6 & Ajout d’un item avec une note de 1 à 5 ; modification et suppression. & P1 \\
+F7 & Modification du profil à tout moment (items, notes, description). & P1 \\
+F8 & Étape d’accueil pour un nouveau compte : choisir au moins 3 favoris par catégorie. & P2 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Description libre et LLM}} \\
+F9 & Zone de description libre de 500 caractères maximum, où l’utilisateur décrit ce qu’il aime. & P1 \\
+F10 & Extraction de tags à partir de la description par un LLM, avec repli TF-IDF si le LLM est indisponible. & P1 \\
+F11 & Affichage des tags extraits, que l’utilisateur peut corriger. & P2 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Recommandations}} \\
+F12 & Onglet Recommandations : liste d’items des trois domaines, classés par score. & P1 \\
+F13 & Filtre par domaine (tous, jeux, films, musiques). & P1 \\
+F14 & Exclusion des items déjà présents dans le catalogue de l’utilisateur. & P1 \\
+F15 & Affichage des tags en commun avec le profil, comme explication simple. & P2 \\
+F16 & Bouton « Ajouter à mon profil » sur chaque recommandation. & P1 \\
+F17 & Retour pouce levé / pouce baissé, enregistré avec la version du modèle. & P1 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Utilisateurs et communauté}} \\
+F18 & Encart « Utilisateurs recommandés » dans la page Recommandations : quelques utilisateurs aux goûts proches (tags en commun), sans menu dédié. & P2 \\
+F19 & Réglage de visibilité du profil (public ou privé) ; seuls les profils publics peuvent apparaître. & P2 \\
+F20 & Onglet Communauté : liste simple des profils publics, en affichage seul, sans calcul de similarité. & P3 \\
+F21 & Recherche d’utilisateurs par mots-clés ou par description. & P3 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Modèles et évaluation}} \\
+F22 & Classifieur de tags entraîné (TF-IDF et régression logistique) à partir des descriptions d’items. & P2 \\
+F23 & Scripts d’évaluation hors ligne : Precision@K, NDCG, test inter-domaines, test avec et sans description. & P1 \\
+F24 & Modèle de classement entraîné sur les notes et les retours, qui apprend les poids du score. & P3 \\
+F25 & Filtrage collaboratif entre utilisateurs. & P3 \\
+\multicolumn{3}{@{}l}{\cellcolor{soft}\textbf{Administration}} \\
+F26 & Scripts d’import et de nettoyage des jeux de données, et de construction des tags communs. & P1 \\
+\end{longtable}
+\end{center}
+
+% ============================================================
+\section{Besoins non fonctionnels}
+% ============================================================
+\begin{itemize}
+  \item \textbf{Sécurité} : mots de passe hachés avec sel (argon2 ou bcrypt), jamais stockés en clair ; accès à la base via SQLAlchemy (protection contre l’injection SQL) ; clé d’API du LLM stockée dans un fichier \texttt{.env} non versionné.
+  \item \textbf{Confidentialité} : l’e-mail et les données de connexion ne sont jamais affichés ; la description est limitée à 500 caractères avec un avertissement de ne pas y saisir d’informations personnelles ; la suppression du compte efface les données associées.
+  \item \textbf{Robustesse} : si le LLM est indisponible, le repli TF-IDF prend le relais ; toutes les entrées sont validées ; les messages d’erreur sont clairs.
+  \item \textbf{Performance} : recommandations affichées en moins de 2 secondes pour un catalogue d’environ 3\,000 items.
+  \item \textbf{Ergonomie} : interface simple, trois écrans principaux, états vides explicites (par exemple « Vous n’avez pas encore ajouté de jeux »).
+  \item \textbf{Maintenabilité} : code modulaire et commenté, fichier \texttt{README}, fichier \texttt{requirements.txt}.
+  \item \textbf{Reproductibilité} : graines aléatoires fixées, scripts d’évaluation rejouables.
+  \item \textbf{Portabilité} : Python 3.10 ou plus récent, exécution locale sous Windows, macOS et Linux.
+\end{itemize}
+
+% ============================================================
+\section{Choix techniques}
+% ============================================================
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}p{4.8cm}X@{}}
+\toprule
+\textbf{Élément} & \textbf{Technologie} & \textbf{Rôle} \\
+\midrule
+Langage & Python 3.10+ & Tout le projet \\
+Interface & Streamlit (pages multiples) & Connexion, profil, recommandations, paramètres \\
+Base de données & SQLite avec SQLAlchemy & Utilisateurs, items, notes, retours \\
+Données & pandas, NumPy & Import, nettoyage, construction des tags \\
+Apprentissage & scikit-learn & TF-IDF, similarité cosinus, régression logistique, métriques \\
+LLM & API d’un fournisseur au choix & Extraction de tags à partir de la description \\
+Embeddings (option) & sentence-transformers & Comparaison sémantique, à l’étape IA \\
+Mots de passe & passlib (argon2) ou bcrypt & Hachage avec sel \\
+Tests & pytest & Tests unitaires, fonctionnels et d’intégration \\
+Versionnement & Git et GitHub & Suivi du code et déploiement \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{note}
+  Le choix de SQLite et de Streamlit sans serveur d’API sépare moins les couches, mais il réduit le temps de développement. Le passage à PostgreSQL et à une API (FastAPI) est prévu dans les perspectives.
+\end{note}
+
+% ============================================================
+\section{Données}
+% ============================================================
+
+\subsection{Sources}
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{1.7cm}p{4.6cm}p{4.2cm}X@{}}
+\toprule
+\textbf{Domaine} & \textbf{Jeu de données (Kaggle)} & \textbf{Champs utiles} & \textbf{Remarque} \\
+\midrule
+Jeux & Steam Store Games (Clean Dataset), environ 27\,000 jeux & genres, tags SteamSpy, catégories, description courte & La description est dans un fichier séparé, à fusionner par identifiant. \\
+Films & TMDB 5000 Movies & titre, genres, mots-clés, résumé & Deux fichiers (films et crédits) ; seul le premier est nécessaire. \\
+Musique & Spotify Tracks Dataset, environ 114\,000 titres, 125 genres & titre, artiste, genre, valence, énergie, dansabilité, acousticité & Pas de description : l’ambiance est déduite par des règles. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Les noms exacts des fichiers et les licences seront vérifiés sur Kaggle avant le téléchargement, et les sources seront citées dans le rapport.
+
+\subsection{Préparation}
+\begin{enumerate}
+  \item Garder environ 1\,000 items par domaine (les mieux renseignés) pour le prototype.
+  \item Nettoyer les valeurs manquantes, les doublons et les titres.
+  \item Construire un vocabulaire commun de 30 à 50 tags valable pour les trois domaines, par exemple : \emph{sombre, histoire riche, relaxant, science-fiction, fantasy, action, émotionnel, mélancolique, atmosphérique, énergique, exploration, mystère}.
+  \item Associer chaque genre, tag ou mot-clé des jeux et des films à un ou plusieurs tags communs.
+  \item Pour la musique, associer le genre du titre à un tag, puis ajouter des tags d’ambiance par règles sur les caractéristiques audio : par exemple valence et énergie faibles pour \emph{mélancolique}, énergie et dansabilité élevées pour \emph{énergique}, acousticité élevée pour \emph{acoustique}.
+  \item Enregistrer le résultat dans un fichier \texttt{items.csv} et charger la base SQLite.
+\end{enumerate}
+
+% ============================================================
+\section{Moteur de recommandation}
+% ============================================================
+
+\subsection{Principe}
+Chaque item est décrit par ses tags (et sa description courte). L’utilisateur est décrit par ses notes et par les tags extraits de sa description libre. L’application classe les items par similarité avec ce profil.
+
+\begin{enumerate}
+  \item \textbf{Représentation des items} : vecteur TF-IDF construit à partir des tags communs et de la description.
+  \item \textbf{Profil des notes} : moyenne des vecteurs des items notés, pondérée par les notes.
+  \item \textbf{Profil de la description} : vecteur construit à partir des tags extraits par le LLM, ou par TF-IDF si le LLM est indisponible.
+  \item \textbf{Score} : combinaison des deux similarités cosinus.
+  \item \textbf{Post-traitement} : suppression des items déjà notés, filtre par domaine, limitation des doublons trop proches.
+\end{enumerate}
+\[
+  \mathrm{score}(u,i) \;=\; w_1 \cdot s_{\mathrm{notes}}(u,i) \;+\; w_2 \cdot s_{\mathrm{description}}(u,i)
+\]
+Les poids $w_1$ et $w_2$ dépendent du nombre de notes : un nouveau compte s’appuie surtout sur sa description, un compte riche en notes s’appuie surtout sur ses notes.
+
+\subsection{Rôle du LLM}
+Le LLM lit la description libre et renvoie les tags correspondants. Le texte de l’utilisateur est traité comme une donnée non fiable : la réponse du LLM doit être un JSON strict, validé par rapport à la liste de tags autorisés, et tout le reste est ignoré. Si le LLM est indisponible ou renvoie une réponse invalide, l’application utilise le repli TF-IDF.
+
+\subsection{Démarrage à froid}
+Un nouveau compte n’a pas encore de notes. Il est servi grâce à la description libre et à l’étape d’accueil (3 favoris par catégorie). Des profils fictifs de démonstration, marqués comme tels, alimentent la base et servent à l’évaluation.
+
+\subsection{Modèles entraînés}
+Le projet entraîne de petits modèles avec scikit-learn, sur un ordinateur ordinaire et sans GPU. Aucun LLM n’est entraîné : le LLM est pré-entraîné et utilisé tel quel.
+\begin{itemize}
+  \item \textbf{Classifieur de tags (P2)} : TF-IDF et régression logistique, entraîné sur les descriptions des items pour prédire leurs tags. Il sert de repli sans LLM et de vérification des tags du LLM.
+  \item \textbf{Modèle de classement (P3)} : régression logistique entraînée sur les notes et les retours, qui apprend les poids $w_1$ et $w_2$ au lieu de les fixer à la main.
+\end{itemize}
+Protocole : découpage en entraînement, validation et test ; chaque modèle reçoit un numéro de version (\texttt{model\_version}) enregistré avec les retours ; réentraînement lorsque de nouveaux retours s’accumulent.
+
+\subsection{Utilisateurs recommandés}
+La proximité entre deux utilisateurs se calcule avec leurs tags communs. L’application affiche quelques utilisateurs proches dans un petit encart de la page Recommandations. Cette fonction fait partie du projet mais n’a pas de menu dédié. Le filtrage collaboratif complet (P3) reste optionnel.
+
+% ============================================================
+\section{Conception UML}
+% ============================================================
+Cette section présente les quatre diagrammes UML demandés, avec leur description : le diagramme de cas d’utilisation (global et détaillé), le diagramme de séquence et le diagramme de classes, suivi du modèle de données relationnel.
+
+\subsection{Diagramme de cas d’utilisation global}
+Le diagramme montre les trois acteurs et les dix cas d’utilisation de l’application. Le cas « Consulter les recommandations » est mis en évidence car c’est la fonction principale. Le cas « Rédiger sa description libre » inclut « Extraire les tags (LLM) », exécuté par le service LLM. Le cas « Parcourir la Communauté » est en pointillé car il est optionnel.
+
+\fig{01_diagramme_cas_utilisation_global.png}{Diagramme de cas d’utilisation global}{0.45}
+
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{0.9cm}p{4.2cm}p{2.6cm}X@{}}
+\toprule
+\textbf{ID} & \textbf{Cas d’utilisation} & \textbf{Acteur} & \textbf{Description} \\
+\midrule
+UC1 & S’inscrire et se connecter & Utilisateur & Création de compte et authentification. \\
+UC2 & Gérer son profil & Utilisateur & Ajouter, noter, modifier et retirer des items dans les trois catalogues. \\
+UC3 & Rédiger sa description libre & Utilisateur & Saisir ou modifier le texte qui décrit ses goûts. \\
+UC4 & Extraire les tags (LLM) & Service LLM & Transformer la description en tags autorisés ; inclus dans UC3. \\
+UC5 & Consulter les recommandations & Utilisateur & Voir la liste classée et la filtrer par domaine. \\
+UC6 & Donner un retour & Utilisateur & Pouce levé ou baissé sur une recommandation. \\
+UC7 & Importer et nettoyer les données & Administrateur & Scripts d’import des jeux de données et de construction des tags. \\
+UC8 & Lancer l’évaluation & Administrateur & Calculer Precision@K, NDCG et les tests de comparaison. \\
+UC9 & Voir les utilisateurs recommandés & Utilisateur & Encart de quelques utilisateurs aux goûts proches (P2). \\
+UC10 & Parcourir la Communauté & Utilisateur & Liste simple des profils publics (P3, optionnel). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Diagramme de cas d’utilisation détaillé}
+Le diagramme détaille le cas « Consulter les recommandations ». Il inclut « S’authentifier » et « Calculer le score des items » ; ce dernier inclut « Analyser la description (extraire les tags) », qui fait appel au service LLM. Trois fonctions peuvent s’y ajouter, ce sont les relations d’extension : « Filtrer par domaine », « Donner un retour (pouce) » et « Ajouter à mon profil ».
+
+\fig{02_diagramme_cas_utilisation_detaille.png}{Diagramme de cas d’utilisation détaillé : Consulter les recommandations}{0.45}
+
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+\toprule
+\textbf{Rubrique} & \textbf{Contenu} \\
+\midrule
+Cas d’utilisation & Consulter les recommandations \\
+Acteurs & Utilisateur (principal), service LLM (secondaire) \\
+Préconditions & L’utilisateur est authentifié ; son profil contient au moins un item noté ou une description. \\
+Scénario nominal &
+  1. L’utilisateur ouvre l’onglet Recommandations.\newline
+  2. Le système lit le profil (notes, tags, description).\newline
+  3. Si la description a changé, le système en extrait les tags avec le LLM.\newline
+  4. Le système calcule le score des items non encore notés.\newline
+  5. Le système affiche la liste classée, avec les tags en commun.\newline
+  6. L’utilisateur peut filtrer par domaine, donner un retour ou ajouter un item à son profil. \\
+Scénarios alternatifs &
+  3a. Le LLM est indisponible : le système utilise le repli TF-IDF.\newline
+  2a. Le profil est vide : le système redirige vers la page de profil.\newline
+  4a. Aucun résultat : le système affiche un message explicite. \\
+Postconditions & La liste est affichée ; les retours et les ajouts sont enregistrés dans la base de données. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Diagramme de séquence}
+Le diagramme décrit quatre phases entre l’utilisateur, l’interface Streamlit, la base SQLite, le recommandeur et le LLM :
+\begin{enumerate}
+  \item \textbf{Connexion} : l’interface cherche l’utilisateur, récupère le mot de passe haché et le vérifie.
+  \item \textbf{Enregistrer la description} : l’interface demande les tags au LLM ; un fragment \emph{alt} montre le repli TF-IDF quand le LLM est indisponible ; puis la description et les tags sont enregistrés.
+  \item \textbf{Obtenir les recommandations} : l’interface lit le profil, les notes et les items, puis demande le score au recommandeur et affiche la liste classée.
+  \item \textbf{Donner un retour} : le pouce levé ou baissé est enregistré dans la base.
+\end{enumerate}
+
+\fig{03_diagramme_sequence.png}{Diagramme de séquence}{0.78}
+
+\subsection{Diagramme de classes}
+Le diagramme de classes correspond au modèle de données relationnel, car l’application utilise une base de données relationnelle.
+
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}X@{}}
+\toprule
+\textbf{Classe} & \textbf{Rôle} \\
+\midrule
+User & Compte utilisateur ; méthodes d’inscription, de connexion et de mise à jour du profil. \\
+Profile & Description libre de l’utilisateur et date de mise à jour. \\
+Item & Jeu, film ou musique (domaine, titre, description, année). \\
+Tag & Tag du vocabulaire commun aux trois domaines. \\
+Rating & Note donnée par un utilisateur à un item. \\
+Feedback & Pouce levé ou baissé, avec la version du modèle. \\
+TagExtractor & Extrait des tags d’un texte (LLM ou repli TF-IDF). \\
+Recommender & Calcule le score des items et renvoie la liste classée. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Associations : un utilisateur possède zéro ou un profil, donne plusieurs notes et plusieurs retours ; un item reçoit plusieurs notes et plusieurs retours ; un item et un profil sont chacun associés à plusieurs tags (relation plusieurs à plusieurs) ; le recommandeur dépend de l’utilisateur et des items ; le profil utilise l’extracteur de tags.
+
+\fig{04_diagramme_classes.png}{Diagramme de classes}{0.72}
+
+\subsection{Modèle de données relationnel}
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{7.2cm}X@{}}
+\toprule
+\textbf{Table} & \textbf{Colonnes} & \textbf{Clés et contraintes} \\
+\midrule
+\texttt{users} & \texttt{id}, \texttt{username}, \texttt{password\_hash}, \texttt{email}, \texttt{is\_public}, \texttt{is\_demo}, \texttt{created\_at} & Clé primaire \texttt{id} ; \texttt{username} unique ; \texttt{email} facultatif \\
+\texttt{profiles} & \texttt{user\_id}, \texttt{description}, \texttt{updated\_at} & Clé primaire et étrangère \texttt{user\_id} \\
+\texttt{items} & \texttt{id}, \texttt{domain}, \texttt{title}, \texttt{description}, \texttt{year} & Clé primaire \texttt{id} ; \texttt{domain} parmi jeu, film, musique \\
+\texttt{tags} & \texttt{id}, \texttt{name} & Clé primaire \texttt{id} ; \texttt{name} unique \\
+\texttt{item\_tags} & \texttt{item\_id}, \texttt{tag\_id}, \texttt{weight}, \texttt{source} & Clé primaire composée ; deux clés étrangères \\
+\texttt{user\_tags} & \texttt{user\_id}, \texttt{tag\_id}, \texttt{weight}, \texttt{source} & Clé primaire composée ; deux clés étrangères ; \texttt{source} : utilisateur ou LLM \\
+\texttt{ratings} & \texttt{user\_id}, \texttt{item\_id}, \texttt{value}, \texttt{created\_at} & Clé primaire composée ; \texttt{value} entre 1 et 5 \\
+\texttt{feedback} & \texttt{id}, \texttt{user\_id}, \texttt{item\_id}, \texttt{thumbs}, \texttt{model\_version}, \texttt{created\_at} & Clé primaire \texttt{id} ; deux clés étrangères ; \texttt{thumbs} vaut 1 ou $-1$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Les colonnes \texttt{is\_public} et \texttt{is\_demo} servent à la visibilité du profil (P2) et au marquage des profils fictifs.
+
+% ============================================================
+\section{Maquettes des écrans}
+% ============================================================
+Les maquettes montrent les cinq écrans de l’application. Le menu est identique sur tous les écrans : Profil, Recommandations, Paramètres, et Communauté en pointillé car elle est optionnelle.
+
+\subsection{Connexion et inscription}
+Deux onglets (connexion et inscription), les champs nom d’utilisateur et mot de passe, et un bouton principal. L’e-mail est facultatif à l’inscription.
+\fig{05_maquette_connexion.png}{Maquette 1 : connexion et inscription}{0.3}
+
+\subsection{Profil}
+L’utilisateur écrit sa description libre (500 caractères maximum), voit les tags extraits par le LLM et peut les corriger. Les trois catalogues affichent les items notés et un champ pour rechercher et ajouter un item.
+\fig{06_maquette_profil.png}{Maquette 2 : profil, description et catalogues}{0.55}
+
+\subsection{Recommandations}
+C’est l’onglet principal : filtre par domaine, cartes de recommandations avec les tags en commun, boutons « J’aime », « Pas pour moi » et « Ajouter à mon profil ». Le petit encart « Utilisateurs recommandés » est à droite, sans menu dédié.
+\fig{07_maquette_recommandations.png}{Maquette 3 : recommandations}{0.5}
+
+\subsection{Communauté (optionnel)}
+Liste simple des profils publics, avec une recherche par nom et un bouton « Voir le profil ». Aucun calcul de similarité n’est affiché.
+\fig{08_maquette_communaute.png}{Maquette 4 : Communauté (optionnel)}{0.4}
+
+\subsection{Paramètres}
+Réglage de la visibilité du profil (public ou privé), déconnexion et suppression du compte.
+\fig{09_maquette_parametres.png}{Maquette 5 : paramètres du compte}{0.35}
+
+% ============================================================
+\section{Évaluation et tests}
+% ============================================================
+
+\subsection{Évaluation du modèle}
+\begin{itemize}
+  \item \textbf{Hors ligne} : une partie des notes de chaque profil est masquée, puis on vérifie si l’application la retrouve. Métriques : Precision@K, NDCG, diversité et couverture du catalogue. Elle s’appuie sur les profils fictifs de démonstration.
+  \item \textbf{Test inter-domaines} : masquer tous les jeux d’un utilisateur et vérifier que ses films, ses musiques et sa description suffisent à les retrouver. C’est le test central du projet.
+  \item \textbf{Test avec et sans description} : comparer les recommandations avec et sans la description analysée par le LLM, pour mesurer ce qu’elle apporte.
+  \item \textbf{En ligne (allégé)} : les pouces levés et baissés sont enregistrés avec la version du modèle, ce qui permet de comparer deux versions.
+\end{itemize}
+
+\subsection{Tests logiciels}
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{2.8cm}p{7.6cm}X@{}}
+\toprule
+\textbf{Type de test} & \textbf{Exemples} & \textbf{Outil} \\
+\midrule
+Unitaire & Hachage et vérification du mot de passe ; calcul de la similarité ; extraction de tags de repli & pytest \\
+Fonctionnel & Inscription ; connexion refusée avec un mauvais mot de passe ; ajout d’une note & pytest \\
+Intégration & L’ajout d’une note modifie les recommandations ; les items déjà notés sont exclus & pytest \\
+Robustesse & LLM indisponible ; description vide ; réponse du LLM invalide & pytest \\
+Interface (manuel) & Liste de contrôle des cinq écrans, avec captures d’écran & Manuel \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Méthodologie de gestion de projet}
+% ============================================================
+La méthodologie choisie est \textbf{CRISP-DM}, conçue pour les projets de data science.
+
+\subsection{Justification}
+\begin{itemize}
+  \item \textbf{Adaptée à la nature du projet} : le cœur de l’application est un modèle de recommandation construit à partir de données (nettoyage, construction des tags, modélisation, mesure de la qualité). CRISP-DM a été conçue pour ce type de travail.
+  \item \textbf{Ses phases correspondent au travail réel} : voir le tableau ci-dessous.
+  \item \textbf{Itérative} : on construit un prototype, on l’évalue, puis on l’améliore avec la description libre et l’étape IA. Une méthode en cascade ne permet pas ces retours en arrière, car les résultats de l’évaluation changent ce qu’il faut construire ensuite.
+  \item \textbf{Adaptée à un projet individuel} : SCRUM suppose une équipe avec des rôles (product owner, scrum master) et des sprints, ce qui n’a pas de sens pour un étudiant seul.
+\end{itemize}
+
+\subsection{Correspondance avec les étapes du projet}
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}p{4.4cm}X@{}}
+\toprule
+\textbf{Phase CRISP-DM} & \textbf{Étape du projet} & \textbf{Travail réalisé} \\
+\midrule
+Compréhension du métier & Capture des besoins et conception & Cahier des charges, diagrammes UML, maquettes \\
+Compréhension des données & Programmation & Exploration des jeux de données Kaggle \\
+Préparation des données & Programmation & Nettoyage, tags communs, fichier \texttt{items.csv}, base SQLite \\
+Modélisation & Programmation & TF-IDF, extraction de tags par LLM, classifieur de tags \\
+Évaluation & Test & Tests logiciels (pytest) et métriques du modèle \\
+Déploiement & Déploiement & Dépôt GitHub, README, captures d’écran \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Planning prévisionnel}
+% ============================================================
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{2.9cm}X p{3.6cm}@{}}
+\toprule
+\textbf{Dates} & \textbf{Activité} & \textbf{Phase CRISP-DM} \\
+\midrule
+18 novembre & Cahier des charges, diagrammes UML, maquettes & Compréhension du métier \\
+19 novembre & Téléchargement et nettoyage des données ; prototype (base, connexion, profil, recommandations) & Données ; Modélisation \\
+20 novembre & Tests (pytest) et déploiement sur GitHub & Évaluation ; Déploiement \\
+21 et 22 novembre & Lecture du code ; étape IA (tags par LLM, classifieur de tags) & Modélisation \\
+23 et 24 novembre & Évaluation hors ligne (Precision@K, NDCG, test avec et sans description) & Évaluation \\
+25 au 27 novembre & Rapport PDF et diapositives (10 à 12) & \\
+28 au 30 novembre & Répétition de la présentation et corrections & \\
+1\textsuperscript{er} au 11 décembre & Validation en classe (présentiel) & \\
+Après validation & Dépôt du dossier compressé sur Google Classroom & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Les dates sont prévisionnelles et laissent une marge de sécurité avant la validation.
+
+% ============================================================
+\section{Livrables et déploiement}
+% ============================================================
+Le dossier compressé à déposer contient le rapport au format PDF et le code source. Le code est hébergé sur GitHub avec la structure suivante :
+
+\begin{tcolorbox}[colback=white,colframe=quiet,boxrule=0.5pt,arc=2pt]
+\small
+\begin{verbatim}
+projet-reco/
+  README.md            installation, lancement, captures
+  requirements.txt     bibliothèques nécessaires
+  .env.example         modèle du fichier de clés (sans clé réelle)
+  app/                 pages Streamlit (accueil, profil,
+                       recommandations, paramètres)
+  src/                 base de données, authentification, tags,
+                       recommandeur, évaluation
+  data/                items.csv, tags.csv (échantillons)
+  tests/               tests pytest
+  docs/                cahier des charges, diagrammes, maquettes
+\end{verbatim}
+\end{tcolorbox}
+
+Les jeux de données complets de Kaggle ne sont pas versionnés : le README explique comment les télécharger. Les clés d’API ne sont jamais publiées.
+
+% ============================================================
+\section{Risques et solutions}
+% ============================================================
+\begin{center}
+\small
+\rowcolors{2}{soft!40}{white}
+\begin{tabularx}{\linewidth}{@{}p{5.4cm}X@{}}
+\toprule
+\textbf{Risque} & \textbf{Solution} \\
+\midrule
+Données difficiles à nettoyer & Jeux de données déjà propres, environ 1\,000 items par domaine, une journée maximum \\
+Vocabulaire différent entre les domaines & Liste de tags communs définie à l’avance et règles de correspondance \\
+Musique sans description & Ambiance déduite du genre et des caractéristiques audio par règles simples \\
+LLM indisponible ou sans clé d’API & Repli TF-IDF, l’application reste fonctionnelle \\
+Description libre malveillante & Limite de 500 caractères, sortie du LLM en JSON validé contre la liste de tags \\
+Peu d’utilisateurs réels & Profils fictifs de démonstration, fonctions communautaires en option \\
+Code non compris & Relecture de chaque fichier, notes de synthèse, diagramme de séquence comme guide \\
+Manque de temps & Priorités P1, P2, P3 : on abandonne dans l’ordre inverse \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Perspectives}
+% ============================================================
+\begin{itemize}
+  \item Modèle de classement entraîné sur les notes et les retours (F24).
+  \item Filtrage collaboratif entre utilisateurs (F25).
+  \item Onglet Communauté et recherche d’utilisateurs (F20, F21).
+  \item Embeddings (sentence-transformers) pour une comparaison sémantique des descriptions.
+  \item Explications des recommandations rédigées par le LLM.
+  \item Passage à PostgreSQL et à une API FastAPI pour séparer les couches.
+  \item Tests A/B entre deux versions du modèle avec de vrais utilisateurs.
+\end{itemize}
+
+% ============================================================
+\section{Critères d’acceptation}
+% ============================================================
+\begin{itemize}
+  \item Un utilisateur peut s’inscrire, se connecter et se déconnecter ; son mot de passe est stocké haché.
+  \item Il peut ajouter, noter, modifier et retirer des items dans les trois catalogues, et modifier son profil à tout moment.
+  \item Il peut saisir une description libre ; les tags extraits sont affichés.
+  \item Il reçoit des recommandations dans les trois domaines en moins de 2 secondes, avec un filtre par domaine.
+  \item Les recommandations excluent les items déjà présents dans son catalogue.
+  \item L’application fonctionne entièrement avec le LLM désactivé (repli TF-IDF).
+  \item Les retours pouce levé et pouce baissé sont enregistrés avec la version du modèle.
+  \item Les tests pytest passent et l’évaluation hors ligne produit les métriques attendues.
+  \item Le projet est publié sur GitHub avec un README clair.
+\end{itemize}
+
+\end{document}

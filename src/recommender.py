@@ -191,6 +191,7 @@ class Recommender:
                 "description": str(row["description"]),
                 "score": round(score, 4),
                 "shared_tags": shared,
+                "all_tags": sorted(list(item_tag_set)),
             })
 
             if len(results) >= k:

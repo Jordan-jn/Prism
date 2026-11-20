@@ -1,0 +1,210 @@
+/* ── PRISM Dark Theme Overrides ── */
+html, body, [class*="css"], .stApp {
+    background-color: #0F1117 !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stHeader"] {
+    background-color: transparent !important;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6, .fraunces-heading, .rec-title {
+    color: #F3F4F6 !important;
+}
+
+p, span, label, [data-testid="stWidgetLabel"] * {
+    color: #9CA3AF !important;
+}
+
+small, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {
+    color: #6B7280 !important;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #0F1117 !important;
+    border-right: 1px solid #262B36 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stSidebarNavLink"] {
+    color: #9CA3AF !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-selected="true"] {
+    background-color: #222734 !important;
+    color: #F3F4F6 !important;
+}
+
+.brand-wordmark {
+    color: #EA580C !important;
+}
+
+.user-avatar {
+    background: #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+.user-name {
+    color: #F3F4F6 !important;
+}
+
+.user-status {
+    color: #6B7280 !important;
+}
+
+/* Filter Segmented Control */
+[data-testid="stSegmentedControl"] button {
+    background: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #9CA3AF !important;
+}
+
+[data-testid="stSegmentedControl"] button[aria-selected="true"] {
+    background: #F3F4F6 !important;
+    color: #0F1117 !important;
+    border-color: #F3F4F6 !important;
+}
+
+.pick-count {
+    color: #6B7280 !important;
+}
+
+/* Recommendation Card */
+div[class*="st-key-card_"] {
+    background: #161922 !important;
+    border: 1px solid #262B36 !important;
+}
+
+div[class*="st-key-card_"]:hover {
+    border-color: #3A4150 !important;
+}
+
+.rec-meta {
+    color: #6B7280 !important;
+}
+
+.rec-title {
+    color: #F3F4F6 !important;
+}
+
+.rec-genres {
+    color: #9CA3AF !important;
+}
+
+.rec-why {
+    color: #9CA3AF !important;
+}
+
+.rec-why b {
+    color: #F3F4F6 !important;
+}
+
+.rec-score span {
+    color: #6B7280 !important;
+}
+
+.rec-score.high { color: #22C55E !important; }
+.rec-score.mid { color: #EAB308 !important; }
+.rec-score.low { color: #6B7280 !important; }
+
+/* Ghost Buttons (Relevant & Dismiss) */
+div[class*="st-key-actions_"] button[kind="secondary"] {
+    color: #9CA3AF !important;
+    background: transparent !important;
+}
+
+div[class*="st-key-actions_"] button[kind="secondary"]:hover {
+    background: #222734 !important;
+    color: #F3F4F6 !important;
+}
+
+/* External Link */
+.rec-link {
+    color: #9CA3AF !important;
+}
+
+.rec-link:hover {
+    color: #F3F4F6 !important;
+}
+
+/* Right Column */
+.taste-section-title {
+    color: #F3F4F6 !important;
+}
+
+.taste-chip {
+    background: #222734 !important;
+    color: #F3F4F6 !important;
+}
+
+.twin-row {
+    border-bottom: 1px solid #262B36 !important;
+}
+
+.twin-name {
+    color: #F3F4F6 !important;
+}
+
+.twin-pct {
+    color: #9CA3AF !important;
+}
+
+.twin-bar-bg {
+    background: #262B36 !important;
+}
+
+.twin-bar-fill {
+    background: #F3F4F6 !important;
+}
+
+.twin-tags {
+    color: #6B7280 !important;
+}
+
+/* Form inputs & popover */
+.stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
+    background-color: #161922 !important;
+    color: #F3F4F6 !important;
+    border-color: #262B36 !important;
+}
+
+[data-testid="stPopoverBody"] {
+    background: #161922 !important;
+    border-color: #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+hr {
+    border-color: #262B36 !important;
+}
+
+.page-subtitle {
+    color: #9CA3AF !important;
+}
+
+.empty-state-card {
+    background: #161922 !important;
+    border-color: #262B36 !important;
+}
+
+.empty-state-title {
+    color: #F3F4F6 !important;
+}
+
+.empty-state-desc {
+    color: #9CA3AF !important;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] > div {
+    background-color: #161922 !important;
+    border-color: #262B36 !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab"] {
+    color: #9CA3AF !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"] {
+    color: #F3F4F6 !important;
+}

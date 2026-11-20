@@ -1,4 +1,4 @@
-"""Discover View — Clean, unslopified cross-domain recommendations."""
+"""Discover View — PRISM Editorial Design System (Fraunces & Inter Tight)."""
 from urllib.parse import quote_plus
 import streamlit as st
 from src.config import MODEL_VERSION
@@ -8,60 +8,40 @@ from src.profile_service import add_rating, get_user_tags
 from src.recommender import Recommender
 
 
-def external_url(domain: str, title: str, creator: str = "") -> tuple[str, str, str]:
-    """Return (site_name, emoji, url) for the given domain."""
+def external_url(domain: str, title: str, creator: str = "") -> tuple[str, str]:
+    """Return (site_name, url) for external media search."""
     q = quote_plus(f"{title} {creator}".strip())
     if domain == "game":
-        return "Steam", "🎮", f"https://store.steampowered.com/search/?term={q}"
+        return "Steam", f"https://store.steampowered.com/search/?term={q}"
     elif domain == "movie":
-        return "IMDb", "🎬", f"https://www.imdb.com/find/?q={q}"
+        return "IMDb", f"https://www.imdb.com/find/?q={q}"
     else:
-        return "Spotify", "🎵", f"https://open.spotify.com/search/{quote_plus(title)}"
+        return "Spotify", f"https://open.spotify.com/search/{quote_plus(title)}"
+
+
+def get_meta_icon_svg(domain: str) -> str:
+    """Return clean 14px Lucide SVG icon with 1.5px stroke."""
+    if domain == "game":
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="6"/></svg>'
+    elif domain == "movie":
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><rect width="20" height="20" x="2" y="2" rx="2.18"/><line x1="7" x2="7" y1="2" y2="22"/><line x1="17" x2="17" y1="2" y2="22"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="2" x2="7" y1="7" y2="7"/><line x1="2" x2="7" y1="17" y2="17"/><line x1="17" x2="22" y1="17" y2="17"/><line x1="17" x2="22" y1="7" y2="7"/></svg>'
+    else:
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
 
 
 user_id = st.session_state["user_id"]
 username = st.session_state.get("username", "User")
-dark = st.session_state.get("dark_mode", False)
 
-# ── Color tokens ─────────────────────────────────────────────────────────────
-TEXT_MUTED = "#94A3B8" if dark else "#64748B"
-TEXT_BODY = "#CBD5E1" if dark else "#334155"
-BORDER = "#1E293B" if dark else "#E2E8F0"
-ACCENT_BG = "rgba(59,130,246,0.12)" if dark else "rgba(37,99,235,0.08)"
-ACCENT_BORDER = "rgba(59,130,246,0.25)" if dark else "rgba(37,99,235,0.18)"
-MATCH_COLOR = "#93C5FD" if dark else "#2563EB"
+# ── 1. Page Header ───────────────────────────────────────────────────────────
+st.markdown('<h1 class="page-title">For You</h1>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="page-subtitle">'
+    'Cross-domain discovery across Games, Movies, and Music based on your shared tag profile.'
+    '</div>',
+    unsafe_allow_html=True,
+)
 
-# ── Page Header ──────────────────────────────────────────────────────────────
-col_header, col_meta = st.columns([3, 1])
-with col_header:
-    st.title("Recommendations")
-    st.caption("Cross-domain discovery across Games, Movies, and Music based on your shared tag profile.")
-
-with col_meta:
-    with get_session() as sess:
-        user_tags = get_user_tags(sess, user_id)
-    if user_tags:
-        st.markdown(
-            f"<div style='text-align:right; padding-top:14px;'>"
-            f"<span style='font-size:0.8rem; color:{TEXT_MUTED}; font-weight:500;'>"
-            f"Taste Profile · {len(user_tags)} tags</span></div>",
-            unsafe_allow_html=True,
-        )
-
-# ── Domain Filter Bar ────────────────────────────────────────────────────────
-filter_col, count_col = st.columns([2, 3])
-with filter_col:
-    selected_domain = st.segmented_control(
-        "Domain",
-        options=["All Domains", "Games", "Movies", "Music"],
-        default="All Domains",
-        label_visibility="collapsed",
-    )
-
-domain_map = {"All Domains": None, "Games": "game", "Movies": "movie", "Music": "music"}
-filter_val = domain_map.get(selected_domain)
-
-# ── Cached Recommender Model ─────────────────────────────────────────────────
+# ── 2. Data Retrieval ────────────────────────────────────────────────────────
 @st.cache_resource
 def get_cached_recommender() -> Recommender:
     return Recommender()
@@ -70,171 +50,204 @@ def get_cached_recommender() -> Recommender:
 rec = get_cached_recommender()
 
 with get_session() as sess:
-    recommendations = rec.recommend(
-        sess, user_id=user_id, domain=filter_val, k=100, min_score=0.30
+    # Fetch all candidate recommendations down to 30% match (up to 100)
+    all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.30)
+    if not all_recs:
+        all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=15, min_score=0.0)
+
+# ── 3. Filter Row with Dynamic Counts ────────────────────────────────────────
+all_cnt = len(all_recs)
+games_cnt = sum(1 for it in all_recs if it["domain"] == "game")
+movies_cnt = sum(1 for it in all_recs if it["domain"] == "movie")
+music_cnt = sum(1 for it in all_recs if it["domain"] == "music")
+
+chip_all = f"All {all_cnt}"
+chip_games = f"Games {games_cnt}"
+chip_movies = f"Movies {movies_cnt}"
+chip_music = f"Music {music_cnt}"
+
+filter_col, count_col = st.columns([3, 1])
+with filter_col:
+    selected_chip = st.segmented_control(
+        "Filter by domain",
+        options=[chip_all, chip_games, chip_movies, chip_music],
+        default=chip_all,
+        label_visibility="collapsed",
     )
-    is_fallback = False
-    if not recommendations:
-        recommendations = rec.recommend(
-            sess, user_id=user_id, domain=filter_val, k=12, min_score=0.0
-        )
-        is_fallback = True
+
+domain_lookup = {
+    chip_all: None,
+    chip_games: "game",
+    chip_movies: "movie",
+    chip_music: "music",
+}
+active_domain = domain_lookup.get(selected_chip)
+
+# Filter items according to active segmented chip
+if active_domain:
+    active_recs = [it for it in all_recs if it["domain"] == active_domain]
+else:
+    active_recs = all_recs
 
 with count_col:
-    if recommendations:
-        lbl = "matches ≥ 30%" if not is_fallback else "best available"
-        st.markdown(
-            f"<div style='text-align:right; padding-top:6px; font-size:0.825rem; font-weight:600; color:{TEXT_MUTED};'>"
-            f"✦ Showing {len(recommendations)} {lbl}</div>",
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        f'<div class="pick-count">{len(active_recs)} picks</div>',
+        unsafe_allow_html=True,
+    )
 
-st.markdown("---")
+st.markdown('<hr class="section-divider">', unsafe_allow_html=True)
 
-# ── Main Content Grid: Feed (Left) + Similar Profiles (Right) ────────────────
+# ── 4. Main Grid: Feed (Left) + Right Column (Taste & Similar) ───────────────
 col_feed, col_side = st.columns([3, 1], gap="large")
 
 with col_feed:
-    if not recommendations:
+    if not active_recs:
         st.markdown(
-            f"""
-            <div style='
-                padding: 48px 24px;
-                text-align: center;
-                border: 1px dashed {BORDER};
-                border-radius: 12px;
-                margin-top: 16px;
-            '>
-                <div style='font-size: 2rem; margin-bottom: 8px;'>✦</div>
-                <div style='font-size: 1.05rem; font-weight: 600; color: {TEXT_BODY}; margin-bottom: 6px;'>
-                    Taste profile not yet established
-                </div>
-                <div style='font-size: 0.85rem; color: {TEXT_MUTED};'>
-                    Head to <strong>My Profile</strong> and rate a few titles or write a taste description
-                    to unlock personalized cross-domain recommendations.
-                </div>
+            """
+            <div class="empty-state-card">
+                <div class="empty-state-title">Taste profile not yet established</div>
+                <div class="empty-state-desc">Rate a few titles in My Profile to generate tailored cross-domain recommendations.</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
     else:
-        domain_badges = {
-            "game": ("🎮 GAME", "#3B82F6"),
-            "movie": ("🎬 MOVIE", "#8B5CF6"),
-            "music": ("🎵 MUSIC", "#EC4899"),
-        }
-
-        for idx, item in enumerate(recommendations):
-            badge_text, badge_color = domain_badges.get(item["domain"], ("✦ MEDIA", "#3B82F6"))
+        for idx, item in enumerate(active_recs):
             match_pct = int(item["score"] * 100)
+            score_tier = "high" if match_pct >= 80 else ("mid" if match_pct >= 60 else "low")
 
-            with st.container(border=True):
-                # ── Card Header: Domain Tag + Match Score ──
-                top_l, top_r = st.columns([4, 1])
-                with top_l:
-                    year_str = f" · {item['year']}" if item["year"] else ""
-                    creator_str = f" · {item['creator']}" if item["creator"] else ""
-                    st.markdown(
-                        f"<span style='font-size:0.75rem; font-weight:700; color:{badge_color}; "
-                        f"letter-spacing:0.05em; text-transform:uppercase;'>{badge_text}{year_str}{creator_str}</span>",
-                        unsafe_allow_html=True,
-                    )
-                with top_r:
-                    st.markdown(
-                        f"<div style='text-align:right;'>"
-                        f"<span style='font-size:0.8rem; font-weight:700; color:{MATCH_COLOR}; "
-                        f"background:{ACCENT_BG}; border:1px solid {ACCENT_BORDER}; "
-                        f"padding:2px 8px; border-radius:9999px;'>{match_pct}% match</span></div>",
-                        unsafe_allow_html=True,
-                    )
+            # Metadata line
+            icon_svg = get_meta_icon_svg(item["domain"])
+            dom_upper = item["domain"].upper()
+            year_part = f" · {item['year']}" if item.get("year") else ""
+            creator_part = f" · {item['creator']}" if item.get("creator") else ""
+            meta_str = f"{dom_upper}{year_part}{creator_part}"
 
-                # ── Title & Description ──
-                st.markdown(f"### {item['title']}")
-                if item["description"]:
-                    desc_text = item["description"][:180] + ("…" if len(item["description"]) > 180 else "")
-                    st.markdown(
-                        f"<p style='font-size:0.875rem; line-height:1.5; color:{TEXT_MUTED}; margin:4px 0 10px;'>"
-                        f"{desc_text}</p>",
-                        unsafe_allow_html=True,
-                    )
+            # Genres line
+            all_tags = item.get("all_tags", [])
+            genres_str = " · ".join(t.capitalize() for t in all_tags[:4]) if all_tags else dom_upper
 
-                # ── Shared Tags ──
-                if item["shared_tags"]:
-                    tags_html = " ".join([f"<code>{t}</code>" for t in item["shared_tags"]])
-                    st.markdown(
-                        f"<div style='margin-bottom:10px; font-size:0.8rem;'>"
-                        f"<span style='color:{TEXT_MUTED}; margin-right:6px;'>Shared tags:</span>"
-                        f"{tags_html}</div>",
-                        unsafe_allow_html=True,
-                    )
+            # Matches line: only tags that actually match this item
+            shared_tags = item.get("shared_tags", [])
+            if shared_tags:
+                bold_tags = ", ".join(f"<b>{t}</b>" for t in shared_tags)
+                why_html = f'<div class="rec-why">Matches your taste in {bold_tags}</div>'
+            else:
+                why_html = '<div class="rec-why">Matches your overall taste profile</div>'
 
-                # ── Action Toolbar ──
-                site_name, site_icon, site_url = external_url(
-                    item["domain"], item["title"], item.get("creator", "")
-                )
-                b_rel, b_dsm, b_rate, b_link = st.columns([1, 1, 2, 1])
+            # External platform link
+            site_name, site_url = external_url(item["domain"], item["title"], item.get("creator", ""))
 
-                with b_rel:
-                    if st.button("Relevant", key=f"like_{item['item_id']}_{idx}", use_container_width=True):
-                        with get_session() as sess:
-                            record_feedback(sess, user_id, item["item_id"], thumbs=1, model_version=MODEL_VERSION)
-                        st.toast("Marked as relevant!", icon="👍")
-                        st.rerun()
+            # Single Recommendation Card Container
+            with st.container(key=f"card_{item['item_id']}_{idx}"):
+                # Top half: metadata, title, genres, match line, score
+                card_top_html = f"""
+                <div class="rec-top">
+                    <div>
+                        <div class="rec-meta">{icon_svg}{meta_str}</div>
+                        <h3 class="rec-title">{item['title']}</h3>
+                        <div class="rec-genres">{genres_str}</div>
+                        {why_html}
+                    </div>
+                    <div class="rec-score {score_tier}">
+                        {match_pct}%
+                        <span>match</span>
+                    </div>
+                </div>
+                """
+                st.markdown(card_top_html, unsafe_allow_html=True)
 
-                with b_dsm:
-                    if st.button("Dismiss", key=f"dislike_{item['item_id']}_{idx}", use_container_width=True):
-                        with get_session() as sess:
-                            record_feedback(sess, user_id, item["item_id"], thumbs=-1, model_version=MODEL_VERSION)
-                        st.toast("Item dismissed from future results.", icon="🚫")
-                        st.rerun()
+                # Action row: exactly one filled button (+ Add to library), ghost icons, text link
+                with st.container(key=f"actions_{item['item_id']}_{idx}"):
+                    c_add, c_rel, c_dsm, c_link = st.columns([130, 36, 36, 120])
 
-                with b_rate:
-                    with st.popover("Rate & Save", use_container_width=True):
-                        st.markdown(f"**{item['title']}**")
-                        st.caption("Assign your rating to add to your library.")
-                        stars = st.slider("Rating", 1, 5, 5, key=f"pop_star_{item['item_id']}_{idx}")
-                        if st.button("Save Rating", key=f"pop_btn_{item['item_id']}_{idx}", type="primary", use_container_width=True):
+                    with c_add:
+                        with st.popover("+ Add to library"):
+                            st.markdown(f"**{item['title']}**")
+                            st.caption("Select your rating to save to your library:")
+                            stars = st.select_slider(
+                                "Rating",
+                                options=[1, 2, 3, 4, 5],
+                                value=4,
+                                key=f"pop_star_{item['item_id']}_{idx}",
+                            )
+                            if st.button(
+                                "Confirm rating",
+                                key=f"pop_btn_{item['item_id']}_{idx}",
+                                type="primary",
+                                use_container_width=True,
+                            ):
+                                with get_session() as sess:
+                                    add_rating(sess, user_id, item["item_id"], stars)
+                                st.toast(f"Saved {item['title']}", icon=":material/check:")
+                                st.rerun()
+
+                    with c_rel:
+                        if st.button(
+                            "",
+                            icon=":material/thumb_up:",
+                            key=f"like_{item['item_id']}_{idx}",
+                            help="More like this",
+                        ):
                             with get_session() as sess:
-                                add_rating(sess, user_id, item["item_id"], stars)
-                            st.toast(f"Saved {item['title']} to your library!", icon="⭐")
+                                record_feedback(sess, user_id, item["item_id"], thumbs=1, model_version=MODEL_VERSION)
+                            st.toast("Marked as relevant", icon=":material/thumb_up:")
                             st.rerun()
 
-                with b_link:
-                    st.link_button(
-                        f"{site_icon} {site_name}",
-                        site_url,
-                        use_container_width=True,
-                        help=f"Search on {site_name}",
-                    )
+                    with c_dsm:
+                        if st.button(
+                            "",
+                            icon=":material/close:",
+                            key=f"dislike_{item['item_id']}_{idx}",
+                            help="Not interested",
+                        ):
+                            with get_session() as sess:
+                                record_feedback(sess, user_id, item["item_id"], thumbs=-1, model_version=MODEL_VERSION)
+                            st.toast("Not interested", icon=":material/close:")
+                            st.rerun()
 
-# ── Sidebar: Similar Taste Members ──────────────────────────────────────────
+                    with c_link:
+                        st.markdown(
+                            f'<div class="rec-link-col">'
+                            f'<a class="rec-link" href="{site_url}" target="_blank" rel="noopener noreferrer">{site_name} ↗</a>'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
+
+# ── 5. Right Column: Your Taste & Similar Taste ──────────────────────────────
 with col_side:
-    st.markdown("#### Similar Taste")
-    st.caption("Public members with overlapping taste tags.")
+    with get_session() as sess:
+        user_tags = get_user_tags(sess, user_id)
 
+    st.markdown('<div class="taste-section-title">Your taste</div>', unsafe_allow_html=True)
+    if user_tags:
+        chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in sorted(user_tags)])
+        st.markdown(f'<div class="taste-chips-container">{chips_html}</div>', unsafe_allow_html=True)
+    else:
+        st.caption("No tags yet. Build your profile in My Profile.")
+
+    st.markdown('<div class="taste-section-title taste-similar-title">Similar Taste</div>', unsafe_allow_html=True)
     with get_session() as sess:
         sim_users = rec.similar_users(sess, user_id=user_id, k=5)
 
     if not sim_users:
-        st.markdown(
-            f"<div style='padding:20px 14px; border:1px dashed {BORDER}; border-radius:8px; "
-            f"text-align:center; font-size:0.8rem; color:{TEXT_MUTED};'>"
-            f"No similar profiles found yet.</div>",
-            unsafe_allow_html=True,
-        )
+        st.caption("No public members with overlapping taste tags yet.")
     else:
         for u in sim_users:
             sim_pct = int(u["similarity"] * 100)
-            with st.container(border=True):
-                st.markdown(f"**{u['username']}**")
-                # Similarity bar
-                st.markdown(
-                    f"<div style='background:{BORDER}; border-radius:9999px; height:4px; margin:4px 0 6px;'>"
-                    f"<div style='width:{max(sim_pct, 10)}%; background:#3B82F6; border-radius:9999px; height:4px;'></div>"
-                    f"</div>"
-                    f"<span style='font-size:0.75rem; color:{TEXT_MUTED};'>{sim_pct}% taste overlap</span>",
-                    unsafe_allow_html=True,
-                )
-                if u["shared_tags"]:
-                    tags_html = " ".join([f"<code>{t}</code>" for t in u["shared_tags"][:3]])
-                    st.markdown(tags_html, unsafe_allow_html=True)
+            shared_tags_str = ", ".join(u["shared_tags"][:3]) if u.get("shared_tags") else "Shared profile vibes"
+            st.markdown(
+                f"""
+                <div class="twin-row">
+                    <div class="twin-header">
+                        <span class="twin-name">{u['username']}</span>
+                        <span class="twin-pct">{sim_pct}% overlap</span>
+                    </div>
+                    <div class="twin-bar-bg">
+                        <div class="twin-bar-fill" style="width: {max(sim_pct, 4)}%;"></div>
+                    </div>
+                    <div class="twin-tags">{shared_tags_str}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
