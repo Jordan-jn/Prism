@@ -1,53 +1,53 @@
 Protocol,Model / Configuration,Metric,Value
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Precision@10,0.0354
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Recall@10,0.062
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),NDCG@10,0.0582
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Intra-List Diversity,0.1846
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Catalog Coverage,0.1093
-Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Cross-Domain Dispersion,0.4938
-Hold-out (70/30 split),Popularity Baseline,Precision@10,0.0188
-Hold-out (70/30 split),Popularity Baseline,Recall@10,0.0294
-Hold-out (70/30 split),Popularity Baseline,NDCG@10,0.0198
-Hold-out (70/30 split),Popularity Baseline,Intra-List Diversity,0.5813
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Precision@10,0.0383
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Recall@10,0.0659
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),NDCG@10,0.068
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Intra-List Diversity,0.1979
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Catalog Coverage,0.1083
+Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Cross-Domain Dispersion,0.4723
+Hold-out (70/30 split),Popularity Baseline,Precision@10,0.017
+Hold-out (70/30 split),Popularity Baseline,Recall@10,0.0274
+Hold-out (70/30 split),Popularity Baseline,NDCG@10,0.0183
+Hold-out (70/30 split),Popularity Baseline,Intra-List Diversity,0.582
 Hold-out (70/30 split),Popularity Baseline,Catalog Coverage,0.0047
 Hold-out (70/30 split),Popularity Baseline,Cross-Domain Dispersion,0.0
-Hold-out (70/30 split),Random Baseline,Precision@10,0.0021
-Hold-out (70/30 split),Random Baseline,Recall@10,0.0035
-Hold-out (70/30 split),Random Baseline,NDCG@10,0.0024
-Hold-out (70/30 split),Random Baseline,Intra-List Diversity,0.8839
-Hold-out (70/30 split),Random Baseline,Catalog Coverage,0.15
+Hold-out (70/30 split),Random Baseline,Precision@10,0.0
+Hold-out (70/30 split),Random Baseline,Recall@10,0.0
+Hold-out (70/30 split),Random Baseline,NDCG@10,0.0
+Hold-out (70/30 split),Random Baseline,Intra-List Diversity,0.8946
+Hold-out (70/30 split),Random Baseline,Catalog Coverage,0.146
 Hold-out (70/30 split),Random Baseline,Cross-Domain Dispersion,0.0
-Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Precision@10,0.0545
-Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Recall@10,0.0626
-Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,NDCG@10,0.0545
-Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Intra-List Diversity,0.3121
-Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Coverage in Domain,0.176
-Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Precision@10,0.0512
-Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Recall@10,0.0853
-Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,NDCG@10,0.0949
+Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Precision@10,0.0558
+Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Recall@10,0.0644
+Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,NDCG@10,0.0582
+Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Intra-List Diversity,0.3067
+Cross-Domain Leave-One-Domain-Out,Predict Game from other 2,Coverage in Domain,0.171
+Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Precision@10,0.0558
+Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Recall@10,0.0969
+Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,NDCG@10,0.109
 Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Intra-List Diversity,0.2173
-Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Coverage in Domain,0.173
-Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Precision@10,0.0068
-Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Recall@10,0.015
-Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,NDCG@10,0.0074
-Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Intra-List Diversity,0.2301
-Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Coverage in Domain,0.135
-Ablation Study,Full Hybrid (Ratings + Desc),Precision@10,0.0313
-Ablation Study,Full Hybrid (Ratings + Desc),Recall@10,0.0494
-Ablation Study,Full Hybrid (Ratings + Desc),NDCG@10,0.0457
-Ablation Study,Full Hybrid (Ratings + Desc),Intra-List Diversity,0.1613
-Ablation Study,Full Hybrid (Ratings + Desc),Catalog Coverage,0.1013
-Ablation Study,Ratings Only (No Desc),Precision@10,0.0313
-Ablation Study,Ratings Only (No Desc),Recall@10,0.0494
-Ablation Study,Ratings Only (No Desc),NDCG@10,0.0457
-Ablation Study,Ratings Only (No Desc),Intra-List Diversity,0.1617
-Ablation Study,Ratings Only (No Desc),Catalog Coverage,0.1013
-Ablation Study,Description Only (No Ratings),Precision@10,0.0396
-Ablation Study,Description Only (No Ratings),Recall@10,0.073
-Ablation Study,Description Only (No Ratings),NDCG@10,0.0594
-Ablation Study,Description Only (No Ratings),Intra-List Diversity,0.2613
-Ablation Study,Description Only (No Ratings),Catalog Coverage,0.0523
-P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Classifier Micro-F1,0.58
-P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Classifier Macro-F1,0.4966
+Cross-Domain Leave-One-Domain-Out,Predict Movie from other 2,Coverage in Domain,0.177
+Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Precision@10,0.0093
+Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Recall@10,0.02
+Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,NDCG@10,0.0109
+Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Intra-List Diversity,0.2289
+Cross-Domain Leave-One-Domain-Out,Predict Music from other 2,Coverage in Domain,0.132
+Ablation Study,Full Hybrid (Ratings + Desc),Precision@10,0.0255
+Ablation Study,Full Hybrid (Ratings + Desc),Recall@10,0.0422
+Ablation Study,Full Hybrid (Ratings + Desc),NDCG@10,0.0385
+Ablation Study,Full Hybrid (Ratings + Desc),Intra-List Diversity,0.1676
+Ablation Study,Full Hybrid (Ratings + Desc),Catalog Coverage,0.1006
+Ablation Study,Ratings Only (No Desc),Precision@10,0.0255
+Ablation Study,Ratings Only (No Desc),Recall@10,0.0422
+Ablation Study,Ratings Only (No Desc),NDCG@10,0.0385
+Ablation Study,Ratings Only (No Desc),Intra-List Diversity,0.1695
+Ablation Study,Ratings Only (No Desc),Catalog Coverage,0.0986
+Ablation Study,Description Only (No Ratings),Precision@10,0.0383
+Ablation Study,Description Only (No Ratings),Recall@10,0.0717
+Ablation Study,Description Only (No Ratings),NDCG@10,0.0603
+Ablation Study,Description Only (No Ratings),Intra-List Diversity,0.2587
+Ablation Study,Description Only (No Ratings),Catalog Coverage,0.0493
+P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Classifier Micro-F1,0.5832
+P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Classifier Macro-F1,0.501
 P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Evaluation Test Samples,586.0
 P2 Tag Classification (Logistic Regression),TF-IDF + OneVsRest LogisticRegression,Number of Classes,48.0

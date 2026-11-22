@@ -212,3 +212,20 @@ def get_item_tag_names(session: Session, item_id: int) -> List[str]:
         .all()
     )
     return [t[0] for t in tags]
+
+
+def get_items_tag_names_batch(session: Session, item_ids: List[int]) -> dict[int, List[str]]:
+    """Return a mapping of item_id -> list of tag names in a single batch query."""
+    if not item_ids:
+        return {}
+    rows = (
+        session.query(ItemTag.item_id, Tag.name)
+        .join(Tag, Tag.id == ItemTag.tag_id)
+        .filter(ItemTag.item_id.in_(item_ids))
+        .all()
+    )
+    result = {iid: [] for iid in item_ids}
+    for iid, tname in rows:
+        result[iid].append(tname)
+    return result
+

@@ -8,6 +8,7 @@ from src.profile_service import (
     add_custom_item,
     add_rating,
     get_item_tag_names,
+    get_items_tag_names_batch,
     get_user_tags,
     list_ratings,
     remove_rating,
@@ -124,248 +125,273 @@ with st.container(border=True):
 st.markdown("---")
 
 # ── Library by Domain ────────────────────────────────────────────────────────
-tab_games, tab_movies, tab_music = st.tabs([
-    f"🎮 Games ({len(rated_games)})",
-    f"🎬 Movies ({len(rated_movies)})",
-    f"🎵 Music ({len(rated_music)})",
-])
+domain_keys = ["game", "movie", "music"]
+domain_labels = {
+    "game": f"🎮 Games ({len(rated_games)})",
+    "movie": f"🎬 Movies ({len(rated_movies)})",
+    "music": f"🎵 Music ({len(rated_music)})",
+}
 
-domains_config = [
-    ("game", tab_games, "Game", "Developer", rated_games),
-    ("movie", tab_movies, "Movie", "Director", rated_movies),
-    ("music", tab_music, "Track", "Artist", rated_music),
-]
+if "profile_active_domain" not in st.session_state:
+    st.session_state["profile_active_domain"] = "game"
 
-for dom_code, dom_tab, dom_singular, dom_creator_label, dom_rated in domains_config:
-    dom_plural = f"{dom_singular}s"
+# Segmented control tab bar that preserves user selection across reruns
+chosen_dom = st.segmented_control(
+    "Library Domain",
+    options=domain_keys,
+    format_func=lambda d: domain_labels[d],
+    default=st.session_state["profile_active_domain"],
+    key="profile_active_domain_ctrl",
+    label_visibility="collapsed",
+)
+if chosen_dom:
+    st.session_state["profile_active_domain"] = chosen_dom
 
-    with dom_tab:
-        col_rated, col_explore = st.columns([1, 1], gap="large")
+dom_code = st.session_state["profile_active_domain"]
 
-        # ── LEFT: Rated Items ──
-        with col_rated:
-            st.markdown(f"#### My Rated {dom_plural}")
-            if not dom_rated:
+config_map = {
+    "game": ("Game", "Developer", rated_games),
+    "movie": ("Movie", "Director", rated_movies),
+    "music": ("Track", "Artist", rated_music),
+}
+dom_singular, dom_creator_label, dom_rated = config_map[dom_code]
+dom_plural = f"{dom_singular}s"
+
+col_rated, col_explore = st.columns([1, 1], gap="large")
+
+# ── LEFT: Rated Items ──
+with col_rated:
+    st.markdown(f"#### My Rated {dom_plural}")
+    if not dom_rated:
+        st.markdown(
+            f"<div style='padding:32px 16px; text-align:center; color:{TEXT_MUTED}; "
+            f"border:1px dashed {BORDER}; border-radius:10px; font-size:0.875rem;'>"
+            f"No {dom_plural.lower()} rated yet.<br>Rate titles from the catalog on the right.</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        for item_dict, score in dom_rated:
+            with st.container(border=True):
+                c_info, c_stars, c_link, c_del = st.columns([5, 2, 1, 1])
+                with c_info:
+                    yr = f" · {item_dict['year']}" if item_dict["year"] else ""
+                    cr = f" · {item_dict['creator']}" if item_dict["creator"] else ""
+                    st.markdown(f"**{item_dict['title']}**")
+                    st.caption(f"{dom_singular}{yr}{cr}")
+                with c_stars:
+                    star_str = "★" * score + "☆" * (5 - score)
+                    st.markdown(
+                        f"<div style='padding-top:4px; font-size:0.9rem; color:#F59E0B; "
+                        f"font-weight:600;'>{star_str}</div>",
+                        unsafe_allow_html=True,
+                    )
+                with c_link:
+                    site_name, site_icon, site_url = external_url(
+                        dom_code, item_dict["title"], item_dict.get("creator", "")
+                    )
+                    st.link_button(
+                        site_icon,
+                        site_url,
+                        use_container_width=True,
+                        help=f"Search on {site_name}",
+                    )
+                with c_del:
+                    if st.button("✕", key=f"del_{item_dict['id']}", help="Remove rating"):
+                        with get_session() as sess:
+                            remove_rating(sess, user_id, item_dict["id"])
+                        st.session_state["profile_active_domain"] = dom_code
+                        st.rerun()
+
+# ── RIGHT: Explore Catalog ──
+with col_explore:
+    st.markdown(f"#### Explore {dom_plural}")
+
+    c_q, c_v = st.columns([3, 2])
+    with c_q:
+        q_text = st.text_input(
+            "Search title or creator",
+            key=f"search_{dom_code}",
+            placeholder=f"Search {dom_plural.lower()}...",
+            label_visibility="collapsed",
+        )
+    with c_v:
+        vibe_filter = st.selectbox(
+            "Filter Vibe",
+            key=f"vibe_{dom_code}",
+            options=["All Vibes", "action", "sci-fi", "atmospheric", "dark", "cozy", "emotional", "energetic", "story-rich", "relaxing", "horror"],
+            label_visibility="collapsed",
+        )
+
+    sel_vibe = None if vibe_filter == "All Vibes" else vibe_filter
+
+    with get_session() as sess:
+        raw_items = search_items(sess, query=q_text, domain=dom_code, tag=sel_vibe, limit=150)
+        item_ids = [r.id for r in raw_items]
+        tags_map = get_items_tag_names_batch(sess, item_ids)
+        catalog_results = [
+            {
+                "id": r.id,
+                "title": r.title,
+                "creator": r.creator,
+                "year": r.year,
+                "description": r.description,
+                "tags": tags_map.get(r.id, []),
+            }
+            for r in raw_items
+        ]
+
+    if not catalog_results:
+        st.caption(f"No {dom_plural.lower()} matched your search.")
+    else:
+        total_cat = len(catalog_results)
+
+        c_top1, c_top2 = st.columns([2, 1])
+        with c_top1:
+            st.caption(f"{total_cat} titles available")
+        with c_top2:
+            view_pref = st.radio(
+                "View",
+                ["Card", "List"],
+                horizontal=True,
+                key=f"view_{dom_code}",
+                label_visibility="collapsed",
+            )
+
+        if view_pref == "Card":
+            slide_key = f"slide_{dom_code}"
+            if slide_key not in st.session_state:
+                st.session_state[slide_key] = 0
+
+            c_idx = max(0, min(st.session_state[slide_key], total_cat - 1))
+            st.session_state[slide_key] = c_idx
+
+            # Navigation toolbar
+            n_prev, n_count, n_next, n_rand = st.columns([1, 2, 1, 1])
+            with n_prev:
+                if st.button("←", key=f"prev_{dom_code}", disabled=(c_idx == 0), use_container_width=True):
+                    st.session_state[slide_key] -= 1
+                    st.session_state["profile_active_domain"] = dom_code
+                    st.rerun()
+            with n_count:
                 st.markdown(
-                    f"<div style='padding:32px 16px; text-align:center; color:{TEXT_MUTED}; "
-                    f"border:1px dashed {BORDER}; border-radius:10px; font-size:0.875rem;'>"
-                    f"No {dom_plural.lower()} rated yet.<br>Rate titles from the catalog on the right.</div>",
+                    f"<div style='text-align:center; padding-top:6px; font-size:0.8rem; color:{TEXT_MUTED};'>"
+                    f"{c_idx + 1} of {total_cat}</div>",
                     unsafe_allow_html=True,
                 )
-            else:
-                for item_dict, score in dom_rated:
-                    with st.container(border=True):
-                        c_info, c_stars, c_link, c_del = st.columns([5, 2, 1, 1])
-                        with c_info:
-                            yr = f" · {item_dict['year']}" if item_dict["year"] else ""
-                            cr = f" · {item_dict['creator']}" if item_dict["creator"] else ""
-                            st.markdown(f"**{item_dict['title']}**")
-                            st.caption(f"{dom_singular}{yr}{cr}")
-                        with c_stars:
-                            star_str = "★" * score + "☆" * (5 - score)
-                            st.markdown(
-                                f"<div style='padding-top:4px; font-size:0.9rem; color:#F59E0B; "
-                                f"font-weight:600;'>{star_str}</div>",
-                                unsafe_allow_html=True,
-                            )
-                        with c_link:
-                            site_name, site_icon, site_url = external_url(
-                                dom_code, item_dict["title"], item_dict.get("creator", "")
-                            )
-                            st.link_button(
-                                site_icon,
-                                site_url,
-                                use_container_width=True,
-                                help=f"Search on {site_name}",
-                            )
-                        with c_del:
-                            if st.button("✕", key=f"del_{item_dict['id']}", help="Remove rating"):
-                                with get_session() as sess:
-                                    remove_rating(sess, user_id, item_dict["id"])
-                                st.rerun()
+            with n_next:
+                if st.button("→", key=f"next_{dom_code}", disabled=(c_idx >= total_cat - 1), use_container_width=True):
+                    st.session_state[slide_key] += 1
+                    st.session_state["profile_active_domain"] = dom_code
+                    st.rerun()
+            with n_rand:
+                if st.button("⟳", key=f"rand_{dom_code}", help="Shuffle", use_container_width=True):
+                    st.session_state[slide_key] = random.randint(0, total_cat - 1)
+                    st.session_state["profile_active_domain"] = dom_code
+                    st.rerun()
 
-        # ── RIGHT: Explore Catalog ──
-        with col_explore:
-            st.markdown(f"#### Explore {dom_plural}")
+            # Featured Card
+            active_item = catalog_results[c_idx]
+            with st.container(border=True):
+                yr = f" · {active_item['year']}" if active_item["year"] else ""
+                cr = f" · {active_item['creator']}" if active_item["creator"] else ""
 
-            c_q, c_v = st.columns([3, 2])
-            with c_q:
-                q_text = st.text_input(
-                    "Search title or creator",
-                    key=f"search_{dom_code}",
-                    placeholder=f"Search {dom_plural.lower()}...",
-                    label_visibility="collapsed",
-                )
-            with c_v:
-                vibe_filter = st.selectbox(
-                    "Filter Vibe",
-                    key=f"vibe_{dom_code}",
-                    options=["All Vibes", "action", "sci-fi", "atmospheric", "dark", "cozy", "emotional", "energetic", "story-rich", "relaxing", "horror"],
-                    label_visibility="collapsed",
-                )
+                st.markdown(f"### {active_item['title']}")
+                st.caption(f"{dom_singular}{yr}{cr}")
 
-            sel_vibe = None if vibe_filter == "All Vibes" else vibe_filter
+                if active_item["tags"]:
+                    t_html = " ".join([f"<code>{t}</code>" for t in active_item["tags"][:5]])
+                    st.markdown(t_html, unsafe_allow_html=True)
 
-            with get_session() as sess:
-                raw_items = search_items(sess, query=q_text, domain=dom_code, tag=sel_vibe, limit=300)
-                catalog_results = [
-                    {
-                        "id": r.id,
-                        "title": r.title,
-                        "creator": r.creator,
-                        "year": r.year,
-                        "description": r.description,
-                        "tags": get_item_tag_names(sess, r.id),
-                    }
-                    for r in raw_items
-                ]
-
-            if not catalog_results:
-                st.caption(f"No {dom_plural.lower()} matched your search.")
-            else:
-                total_cat = len(catalog_results)
-
-                c_top1, c_top2 = st.columns([2, 1])
-                with c_top1:
-                    st.caption(f"{total_cat} titles available")
-                with c_top2:
-                    view_pref = st.radio(
-                        "View",
-                        ["Card", "List"],
-                        horizontal=True,
-                        key=f"view_{dom_code}",
-                        label_visibility="collapsed",
+                if active_item["description"]:
+                    desc_txt = active_item["description"][:160]
+                    if len(active_item["description"]) > 160:
+                        desc_txt += "…"
+                    st.markdown(
+                        f"<p style='font-size:0.85rem; line-height:1.45; color:{TEXT_MUTED}; margin:8px 0;'>"
+                        f"{desc_txt}</p>",
+                        unsafe_allow_html=True,
                     )
 
-                if view_pref == "Card":
-                    slide_key = f"slide_{dom_code}"
-                    if slide_key not in st.session_state:
-                        st.session_state[slide_key] = 0
+                c_stars_sel, c_add_btn, c_ext_btn = st.columns([2, 3, 2])
+                with c_stars_sel:
+                    rating_val = st.selectbox(
+                        "Rating",
+                        [5, 4, 3, 2, 1],
+                        key=f"rate_{active_item['id']}",
+                        label_visibility="collapsed",
+                    )
+                with c_add_btn:
+                    if st.button("Add to Library", key=f"btn_add_{active_item['id']}", type="primary", use_container_width=True):
+                        with get_session() as sess:
+                            add_rating(sess, user_id, active_item["id"], rating_val)
+                        st.session_state["profile_active_domain"] = dom_code
+                        st.toast(f"Saved {active_item['title']} ({rating_val}★)", icon="✅")
+                        st.rerun()
+                with c_ext_btn:
+                    site_name, site_icon, site_url = external_url(
+                        dom_code, active_item["title"], active_item.get("creator", "")
+                    )
+                    st.link_button(
+                        f"{site_icon} {site_name}",
+                        site_url,
+                        use_container_width=True,
+                        help=f"Search on {site_name}",
+                    )
 
-                    c_idx = max(0, min(st.session_state[slide_key], total_cat - 1))
-                    st.session_state[slide_key] = c_idx
-
-                    # Navigation toolbar
-                    n_prev, n_count, n_next, n_rand = st.columns([1, 2, 1, 1])
-                    with n_prev:
-                        if st.button("←", key=f"prev_{dom_code}", disabled=(c_idx == 0), use_container_width=True):
-                            st.session_state[slide_key] -= 1
+        else:
+            # Compact List View
+            for it in catalog_results[:8]:
+                with st.container(border=True):
+                    c_lt, c_la, c_ll = st.columns([3, 2, 1])
+                    with c_lt:
+                        yr = f" · {it['year']}" if it["year"] else ""
+                        st.markdown(f"**{it['title']}**")
+                        if it["creator"]:
+                            st.caption(f"{it['creator']}{yr}")
+                    with c_la:
+                        r_val = st.selectbox("Rating", [5, 4, 3, 2, 1], key=f"l_val_{it['id']}", label_visibility="collapsed")
+                        if st.button("Add", key=f"l_btn_{it['id']}", use_container_width=True):
+                            with get_session() as sess:
+                                add_rating(sess, user_id, it["id"], r_val)
+                            st.session_state["profile_active_domain"] = dom_code
+                            st.toast(f"Added {it['title']}!", icon="✅")
                             st.rerun()
-                    with n_count:
-                        st.markdown(
-                            f"<div style='text-align:center; padding-top:6px; font-size:0.8rem; color:{TEXT_MUTED};'>"
-                            f"{c_idx + 1} of {total_cat}</div>",
-                            unsafe_allow_html=True,
+                    with c_ll:
+                        site_name, site_icon, site_url = external_url(
+                            dom_code, it["title"], it.get("creator", "")
                         )
-                    with n_next:
-                        if st.button("→", key=f"next_{dom_code}", disabled=(c_idx >= total_cat - 1), use_container_width=True):
-                            st.session_state[slide_key] += 1
-                            st.rerun()
-                    with n_rand:
-                        if st.button("⟳", key=f"rand_{dom_code}", help="Shuffle", use_container_width=True):
-                            st.session_state[slide_key] = random.randint(0, total_cat - 1)
-                            st.rerun()
+                        st.link_button(site_icon, site_url, use_container_width=True, help=f"Open on {site_name}")
 
-                    # Featured Card
-                    active_item = catalog_results[c_idx]
-                    with st.container(border=True):
-                        yr = f" · {active_item['year']}" if active_item["year"] else ""
-                        cr = f" · {active_item['creator']}" if active_item["creator"] else ""
+    # ── Custom Item Form ──
+    with st.expander(f"Add custom {dom_singular.lower()} not in catalog", expanded=False):
+        with st.form(key=f"form_custom_{dom_code}"):
+            c_title = st.text_input("Title *", key=f"c_title_{dom_code}").strip()
+            c_creator = st.text_input(dom_creator_label, key=f"c_creator_{dom_code}").strip()
+            c_year = st.number_input("Year", min_value=1900, max_value=2030, value=2022, step=1, key=f"c_year_{dom_code}")
+            c_tags = st.multiselect("Tags (pick 2-5):", sorted(VOCAB), key=f"c_tags_{dom_code}")
+            c_rating = st.slider("Rating", 1, 5, 5, key=f"c_rate_{dom_code}")
+            submitted = st.form_submit_button(f"Save {dom_singular}", use_container_width=True)
 
-                        st.markdown(f"### {active_item['title']}")
-                        st.caption(f"{dom_singular}{yr}{cr}")
-
-                        if active_item["tags"]:
-                            t_html = " ".join([f"<code>{t}</code>" for t in active_item["tags"][:5]])
-                            st.markdown(t_html, unsafe_allow_html=True)
-
-                        if active_item["description"]:
-                            desc_txt = active_item["description"][:160]
-                            if len(active_item["description"]) > 160:
-                                desc_txt += "…"
-                            st.markdown(
-                                f"<p style='font-size:0.85rem; line-height:1.45; color:{TEXT_MUTED}; margin:8px 0;'>"
-                                f"{desc_txt}</p>",
-                                unsafe_allow_html=True,
-                            )
-
-                        c_stars_sel, c_add_btn, c_ext_btn = st.columns([2, 3, 2])
-                        with c_stars_sel:
-                            rating_val = st.selectbox(
-                                "Rating",
-                                [5, 4, 3, 2, 1],
-                                key=f"rate_{active_item['id']}",
-                                label_visibility="collapsed",
-                            )
-                        with c_add_btn:
-                            if st.button("Add to Library", key=f"btn_add_{active_item['id']}", type="primary", use_container_width=True):
-                                with get_session() as sess:
-                                    add_rating(sess, user_id, active_item["id"], rating_val)
-                                st.toast(f"Saved {active_item['title']} ({rating_val}★)", icon="✅")
-                                st.rerun()
-                        with c_ext_btn:
-                            site_name, site_icon, site_url = external_url(
-                                dom_code, active_item["title"], active_item.get("creator", "")
-                            )
-                            st.link_button(
-                                f"{site_icon} {site_name}",
-                                site_url,
-                                use_container_width=True,
-                                help=f"Search on {site_name}",
-                            )
-
+            if submitted:
+                if not c_title:
+                    st.error("Please enter a title.")
+                elif not c_tags:
+                    st.error("Please select at least one tag.")
                 else:
-                    # Compact List View
-                    for it in catalog_results[:8]:
-                        with st.container(border=True):
-                            c_lt, c_la, c_ll = st.columns([3, 2, 1])
-                            with c_lt:
-                                yr = f" · {it['year']}" if it["year"] else ""
-                                st.markdown(f"**{it['title']}**")
-                                if it["creator"]:
-                                    st.caption(f"{it['creator']}{yr}")
-                            with c_la:
-                                r_val = st.selectbox("Rating", [5, 4, 3, 2, 1], key=f"l_val_{it['id']}", label_visibility="collapsed")
-                                if st.button("Add", key=f"l_btn_{it['id']}", use_container_width=True):
-                                    with get_session() as sess:
-                                        add_rating(sess, user_id, it["id"], r_val)
-                                    st.toast(f"Added {it['title']}!", icon="✅")
-                                    st.rerun()
-                            with c_ll:
-                                site_name, site_icon, site_url = external_url(
-                                    dom_code, it["title"], it.get("creator", "")
-                                )
-                                st.link_button(site_icon, site_url, use_container_width=True, help=f"Open on {site_name}")
-
-            # ── Custom Item Form ──
-            with st.expander(f"Add custom {dom_singular.lower()} not in catalog", expanded=False):
-                with st.form(key=f"form_custom_{dom_code}"):
-                    c_title = st.text_input("Title *", key=f"c_title_{dom_code}").strip()
-                    c_creator = st.text_input(dom_creator_label, key=f"c_creator_{dom_code}").strip()
-                    c_year = st.number_input("Year", min_value=1900, max_value=2030, value=2022, step=1, key=f"c_year_{dom_code}")
-                    c_tags = st.multiselect("Tags (pick 2-5):", sorted(VOCAB), key=f"c_tags_{dom_code}")
-                    c_rating = st.slider("Rating", 1, 5, 5, key=f"c_rate_{dom_code}")
-                    submitted = st.form_submit_button(f"Save {dom_singular}", use_container_width=True)
-
-                    if submitted:
-                        if not c_title:
-                            st.error("Please enter a title.")
-                        elif not c_tags:
-                            st.error("Please select at least one tag.")
-                        else:
-                            try:
-                                with get_session() as sess:
-                                    new_it = add_custom_item(
-                                        session=sess,
-                                        user_id=user_id,
-                                        domain=dom_code,
-                                        title=c_title,
-                                        creator=c_creator,
-                                        tags=c_tags,
-                                        rating=c_rating,
-                                        year=int(c_year) if c_year else None,
-                                    )
-                                st.toast(f"Added {new_it.title} to library!", icon="✅")
-                                st.rerun()
-                            except ValueError as err:
-                                st.error(str(err))
+                    try:
+                        with get_session() as sess:
+                            new_it = add_custom_item(
+                                session=sess,
+                                user_id=user_id,
+                                domain=dom_code,
+                                title=c_title,
+                                creator=c_creator,
+                                tags=c_tags,
+                                rating=c_rating,
+                                year=int(c_year) if c_year else None,
+                            )
+                        st.session_state["profile_active_domain"] = dom_code
+                        st.toast(f"Added {new_it.title} to library!", icon="✅")
+                        st.rerun()
+                    except ValueError as err:
+                        st.error(str(err))

@@ -439,3 +439,10 @@ hr {
         min-width: 100% !important;
     }
 }
+
+/* Hide Streamlit Deploy button and header decorations */
+.stDeployButton, [data-testid="stDeployButton"], .stAppDeployButton, [data-testid="stToolbarActions"] {
+    display: none !important;
+    visibility: hidden !important;
+}
+

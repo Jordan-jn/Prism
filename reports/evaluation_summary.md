@@ -12,9 +12,9 @@ Comparison of the hybrid PRISM recommender (TF-IDF + Cosine Similarity) against 
 
 | Model / Approach | Precision@10 | Recall@10 | NDCG@10 | Intra-List Diversity | Catalog Coverage | Cross-Domain Dispersion |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **PRISM (TF-IDF Hybrid)** | **0.035** | **0.062** | **0.058** | 0.185 | **10.9%** | **49.4%** |
-| Popularity Baseline | 0.019 | 0.029 | 0.020 | 0.581 | 0.5% | N/A |
-| Random Baseline | 0.002 | 0.003 | 0.002 | 0.884 | 15.0% | N/A |
+| **PRISM (TF-IDF Hybrid)** | **0.038** | **0.066** | **0.068** | 0.198 | **10.8%** | **47.2%** |
+| Popularity Baseline | 0.017 | 0.027 | 0.018 | 0.582 | 0.5% | N/A |
+| Random Baseline | 0.000 | 0.000 | 0.000 | 0.895 | 14.6% | N/A |
 
 ---
 
@@ -24,9 +24,9 @@ Testing the ability of the system to transfer tastes across disparate media: one
 
 | Experiment Configuration | Precision@10 | Recall@10 | NDCG@10 | Intra-List Diversity | Domain Coverage |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Predict Game from other 2 | 0.055 | 0.063 | 0.054 | 0.312 | 17.6% |
-| Predict Movie from other 2 | 0.051 | 0.085 | 0.095 | 0.217 | 17.3% |
-| Predict Music from other 2 | 0.007 | 0.015 | 0.007 | 0.230 | 13.5% |
+| Predict Game from other 2 | 0.056 | 0.064 | 0.058 | 0.307 | 17.1% |
+| Predict Movie from other 2 | 0.056 | 0.097 | 0.109 | 0.217 | 17.7% |
+| Predict Music from other 2 | 0.009 | 0.020 | 0.011 | 0.229 | 13.2% |
 
 ---
 
@@ -36,17 +36,17 @@ Evaluating the contribution of item ratings versus natural language taste descri
 
 | Configuration | Precision@10 | Recall@10 | NDCG@10 | Intra-List Diversity | Catalog Coverage |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Full Hybrid (Ratings + Desc) | 0.031 | 0.049 | 0.046 | 0.161 | 10.1% |
-| Ratings Only (No Desc) | 0.031 | 0.049 | 0.046 | 0.162 | 10.1% |
-| Description Only (No Ratings) | 0.040 | 0.073 | 0.059 | 0.261 | 5.2% |
+| Full Hybrid (Ratings + Desc) | 0.026 | 0.042 | 0.038 | 0.168 | 10.1% |
+| Ratings Only (No Desc) | 0.026 | 0.042 | 0.038 | 0.170 | 9.9% |
+| Description Only (No Ratings) | 0.038 | 0.072 | 0.060 | 0.259 | 4.9% |
 
 ---
 
 ## 4. Protocol 5: P2 Tag Classifier (Micro/Macro F1)
 
 Multi-label tag classification predicting shared thematic tags directly from raw synopsis text:
-- **Micro-F1 Score**: `0.58`
-- **Macro-F1 Score**: `0.4966`
+- **Micro-F1 Score**: `0.5832`
+- **Macro-F1 Score**: `0.501`
 - **Test Samples**: `586`
 - **Active Thematic Classes**: `48`
 
