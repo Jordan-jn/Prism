@@ -45,6 +45,52 @@ p, span, label, [data-testid="stWidgetLabel"] * {
     color: #52525B !important;
 }
 
+/* Keep crisp high-contrast labels inside primary buttons and active dark pills */
+button[kind="primary"],
+button[kind="primary"] p,
+button[kind="primary"] span,
+button[kind="primary"] svg,
+button[kind="primaryFormSubmit"],
+button[kind="primaryFormSubmit"] p,
+button[kind="primaryFormSubmit"] span,
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primary"] p,
+[data-testid="stBaseButton-primary"] span,
+[data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stBaseButton-primaryFormSubmit"] p,
+[data-testid="stBaseButton-primaryFormSubmit"] span,
+[data-testid="stPopoverButton"][kind="primary"],
+[data-testid="stPopoverButton"][kind="primary"] p,
+[data-testid="stPopoverButton"][kind="primary"] span,
+[data-testid="stPopoverButton"][kind="primary"] svg,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button p,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button span,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button svg,
+[data-testid="stSegmentedControl"] button[aria-selected="true"],
+[data-testid="stSegmentedControl"] button[aria-selected="true"] p,
+[data-testid="stSegmentedControl"] button[aria-selected="true"] span,
+[data-testid="stBaseButton-segmented_controlActive"],
+[data-testid="stBaseButton-segmented_controlActive"] p,
+[data-testid="stBaseButton-segmented_controlActive"] span,
+button[kind="segmented_controlActive"],
+button[kind="segmented_controlActive"] p,
+button[kind="segmented_controlActive"] span {
+    color: #FFFFFF !important;
+}
+
+button[kind="secondary"] p,
+button[kind="secondary"] span,
+button[kind="secondaryFormSubmit"] p,
+button[kind="secondaryFormSubmit"] span,
+[data-testid="stBaseButton-secondary"] p,
+[data-testid="stBaseButton-secondary"] span,
+[data-testid="stLinkButton"] a,
+[data-testid="stLinkButton"] a p,
+[data-testid="stLinkButton"] a span {
+    color: #18181B !important;
+}
+
 small, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {
     color: #8A8A93 !important;
     font-size: 13px !important;
@@ -112,25 +158,70 @@ small, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * 
 }
 
 /* ── Filter Segmented Control & Pick Count ── */
-[data-testid="stSegmentedControl"] {
+[data-testid="stSegmentedControl"],
+[data-testid="stButtonGroup"] {
     background-color: transparent !important;
+    gap: 6px !important;
 }
 
-[data-testid="stSegmentedControl"] button {
-    border-radius: 9999px !important;
+[data-testid="stSegmentedControl"] button,
+[data-testid="stButtonGroup"] button,
+[data-testid="stBaseButton-segmented_control"],
+button[kind="segmented_control"] {
+    border-radius: 8px !important;
     border: 1px solid #E7E5E0 !important;
     background: #FFFFFF !important;
-    color: #52525B !important;
+    color: #3F3F46 !important;
     font-size: 13px !important;
-    padding: 4px 14px !important;
+    padding: 6px 15px !important;
+    min-height: 36px !important;
     font-weight: 500 !important;
-    box-shadow: none !important;
+    white-space: nowrap !important;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.18s ease,
+                border-color 0.18s ease,
+                color 0.18s ease !important;
+    transform: translateY(0) !important;
 }
 
-[data-testid="stSegmentedControl"] button[aria-selected="true"] {
+[data-testid="stSegmentedControl"] button:hover,
+[data-testid="stButtonGroup"] button:hover,
+[data-testid="stBaseButton-segmented_control"]:hover,
+button[kind="segmented_control"]:hover {
+    background: #F1F0EC !important;
+    border-color: #D4D2CC !important;
+    color: #18181B !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 3px 10px rgba(24, 24, 27, 0.08) !important;
+}
+
+[data-testid="stSegmentedControl"] button:active,
+[data-testid="stButtonGroup"] button:active,
+[data-testid="stBaseButton-segmented_control"]:active,
+button[kind="segmented_control"]:active {
+    transform: translateY(0) scale(0.97) !important;
+    box-shadow: none !important;
+    transition-duration: 0.08s !important;
+}
+
+[data-testid="stSegmentedControl"] button[aria-selected="true"],
+[data-testid="stButtonGroup"] [data-testid="stBaseButton-segmented_controlActive"],
+[data-testid="stBaseButton-segmented_controlActive"],
+button[kind="segmented_controlActive"] {
     background: #18181B !important;
     color: #FFFFFF !important;
     border-color: #18181B !important;
+}
+
+[data-testid="stSegmentedControl"] button[aria-selected="true"]:hover,
+[data-testid="stBaseButton-segmented_controlActive"]:hover,
+button[kind="segmented_controlActive"]:hover {
+    background: #27272A !important;
+    border-color: #27272A !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.20) !important;
 }
 
 .pick-count {
@@ -225,59 +316,216 @@ div[class*="st-key-card_"]:hover {
 .rec-score.mid { color: #A16207; }
 .rec-score.low { color: #8A8A93; }
 
+/* ── Global Button System & Animations ── */
+.stButton button,
+.stFormSubmitButton button,
+[data-testid="stPopover"] button,
+[data-testid="stPopoverButton"] {
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.4 !important;
+    padding: 0.45rem 0.9rem !important;
+    min-height: 36px !important;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.18s ease,
+                border-color 0.18s ease,
+                color 0.18s ease !important;
+    transform: translateY(0) !important;
+}
+
+.stButton button[kind="primary"],
+.stFormSubmitButton button[kind="primaryFormSubmit"],
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stPopoverButton"][kind="primary"],
+div[class*="st-key-actions_"] [data-testid="stPopover"] button {
+    background-color: #C2410C !important;
+    border: 1px solid #C2410C !important;
+    color: #FFFFFF !important;
+}
+
+.stButton button[kind="primary"]:hover,
+.stFormSubmitButton button[kind="primaryFormSubmit"]:hover,
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover,
+[data-testid="stPopoverButton"][kind="primary"]:hover,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button:hover {
+    background-color: #A3360A !important;
+    border-color: #A3360A !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 18px rgba(194, 65, 12, 0.28) !important;
+}
+
+.stButton button[kind="primary"]:active,
+.stFormSubmitButton button[kind="primaryFormSubmit"]:active,
+[data-testid="stBaseButton-primary"]:active,
+[data-testid="stBaseButton-primaryFormSubmit"]:active,
+[data-testid="stPopoverButton"][kind="primary"]:active,
+div[class*="st-key-actions_"] [data-testid="stPopover"] button:active {
+    transform: translateY(0) scale(0.97) !important;
+    box-shadow: none !important;
+    transition-duration: 0.08s !important;
+}
+
+.stButton button[kind="secondary"],
+.stFormSubmitButton button[kind="secondaryFormSubmit"],
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-secondaryFormSubmit"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E7E5E0 !important;
+    color: #18181B !important;
+}
+
+.stButton button[kind="secondary"]:hover,
+.stFormSubmitButton button[kind="secondaryFormSubmit"]:hover,
+[data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+    background-color: #F1F0EC !important;
+    border-color: #D4D2CC !important;
+    color: #18181B !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.08) !important;
+}
+
+.stButton button[kind="secondary"]:active,
+.stFormSubmitButton button[kind="secondaryFormSubmit"]:active,
+[data-testid="stBaseButton-secondary"]:active,
+[data-testid="stBaseButton-secondaryFormSubmit"]:active {
+    transform: translateY(0) scale(0.97) !important;
+    box-shadow: none !important;
+    transition-duration: 0.08s !important;
+}
+
+.stButton button:disabled,
+[data-testid="stPopoverButton"]:disabled {
+    transform: none !important;
+    box-shadow: none !important;
+    opacity: 0.45 !important;
+}
+
+/* ── Link Buttons (Steam, IMDb, Spotify) ── */
+.stLinkButton a,
+[data-testid="stLinkButton"] a,
+a[data-testid*="stBaseLinkButton"] {
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    min-height: 36px !important;
+    padding: 0.4rem 0.75rem !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #E7E5E0 !important;
+    color: #18181B !important;
+    text-decoration: none !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 0.18s ease,
+                border-color 0.18s ease !important;
+    transform: translateY(0) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.stLinkButton a:hover,
+[data-testid="stLinkButton"] a:hover,
+a[data-testid*="stBaseLinkButton"]:hover {
+    background-color: #F1F0EC !important;
+    border-color: #D4D2CC !important;
+    color: #18181B !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.08) !important;
+    text-decoration: none !important;
+}
+
+.stLinkButton a:active,
+[data-testid="stLinkButton"] a:active,
+a[data-testid*="stBaseLinkButton"]:active {
+    transform: translateY(0) scale(0.97) !important;
+    box-shadow: none !important;
+}
+
 /* ── Card Actions Row ── */
 div[class*="st-key-actions_"] {
     margin-top: 14px !important;
     padding-top: 4px !important;
 }
 
-/* Primary Filled Button (Add to library) */
-div[class*="st-key-actions_"] [data-testid="stPopover"] > button,
-div[class*="st-key-actions_"] button[kind="primary"] {
-    background-color: #C2410C !important;
-    color: #FFFFFF !important;
-    border: 0 !important;
-    border-radius: 6px !important;
-    padding: 6px 14px !important;
-    font-size: 13px !important;
-    font-weight: 500 !important;
-    line-height: 1.4 !important;
-    box-shadow: none !important;
-    transform: none !important;
+/* Never squash Popover button (+ Add to library) */
+div[class*="st-key-actions_"] [data-testid="stPopover"] button,
+div[class*="st-key-actions_"] [data-testid="stPopoverButton"] {
+    white-space: nowrap !important;
+    width: auto !important;
+    min-width: fit-content !important;
+    max-width: none !important;
+    padding: 0.45rem 1rem !important;
 }
 
-div[class*="st-key-actions_"] [data-testid="stPopover"] > button:hover,
-div[class*="st-key-actions_"] button[kind="primary"]:hover {
-    background-color: #A3360A !important;
-    color: #FFFFFF !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    transform: none !important;
+/* Framed Icon Action Buttons (Relevant & Dismiss) */
+div[class*="st-key-actions_"] button[kind="secondary"]:not([data-testid="stPopoverButton"]) {
+    min-width: 40px !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    border: 1px solid #E7E5E0 !important;
+    background: #FFFFFF !important;
+    border-radius: 8px !important;
+    color: #3F3F46 !important;
 }
 
-/* Ghost Icon Buttons (Relevant & Dismiss) */
-div[class*="st-key-actions_"] button[kind="secondary"] {
-    width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    min-width: 32px !important;
-    max-width: 32px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    border-radius: 6px !important;
-    color: #52525B !important;
-    box-shadow: none !important;
-    transform: none !important;
-}
-
-div[class*="st-key-actions_"] button[kind="secondary"]:hover {
+div[class*="st-key-actions_"] button[kind="secondary"]:not([data-testid="stPopoverButton"]):hover {
     background: #F1F0EC !important;
+    border-color: #D4D2CC !important;
     color: #18181B !important;
-    border: 0 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.08) !important;
+}
+
+div[class*="st-key-actions_"] button[kind="secondary"]:not([data-testid="stPopoverButton"]):active {
+    transform: translateY(0) scale(0.97) !important;
     box-shadow: none !important;
-    transform: none !important;
+}
+
+/* Center remove button in library cards */
+div[class*="st-key-del_"] button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    line-height: 1 !important;
+    text-align: center !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E7E5E0 !important;
+    border-radius: 8px !important;
+    color: #52525B !important;
+}
+
+div[class*="st-key-del_"] button:hover {
+    background: #F1F0EC !important;
+    border-color: #EF4444 !important;
+    color: #EF4444 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15) !important;
+}
+
+div[class*="st-key-del_"] button [data-testid="stMarkdownContainer"],
+div[class*="st-key-del_"] button p,
+div[class*="st-key-del_"] button span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    height: 100% !important;
+    width: 100% !important;
+    text-align: center !important;
+    font-size: 15px !important;
 }
 
 /* External Link */
@@ -295,7 +543,7 @@ div[class*="st-key-actions_"] button[kind="secondary"]:hover {
 
 .rec-link-col {
     text-align: right;
-    padding-top: 6px;
+    padding-top: 0;
 }
 
 .page-title {
@@ -421,14 +669,20 @@ hr {
     margin: 16px 0 !important;
 }
 
-/* Accessibility & Zero Shadow */
-* {
-    box-shadow: none !important;
-}
-
+/* Accessibility & Reduced Motion */
 :focus-visible {
     outline: 2px solid #C2410C !important;
     outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+        transform: none !important;
+    }
 }
 
 /* Responsive 768px */
@@ -438,4 +692,10 @@ hr {
         flex: 1 1 100% !important;
         min-width: 100% !important;
     }
+}
+
+/* Hide Streamlit Deploy button and header decorations */
+.stDeployButton, [data-testid="stDeployButton"], .stAppDeployButton, [data-testid="stToolbarActions"] {
+    display: none !important;
+    visibility: hidden !important;
 }

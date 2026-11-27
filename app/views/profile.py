@@ -170,7 +170,7 @@ with col_rated:
     else:
         for item_dict, score in dom_rated:
             with st.container(border=True):
-                c_info, c_stars, c_link, c_del = st.columns([5, 2, 1, 1])
+                c_info, c_stars, c_link, c_del = st.columns([5, 2, 1, 1], vertical_alignment="center")
                 with c_info:
                     yr = f" · {item_dict['year']}" if item_dict["year"] else ""
                     cr = f" · {item_dict['creator']}" if item_dict["creator"] else ""
@@ -179,7 +179,7 @@ with col_rated:
                 with c_stars:
                     star_str = "★" * score + "☆" * (5 - score)
                     st.markdown(
-                        f"<div style='padding-top:4px; font-size:0.9rem; color:#F59E0B; "
+                        f"<div style='font-size:0.9rem; color:#F59E0B; "
                         f"font-weight:600;'>{star_str}</div>",
                         unsafe_allow_html=True,
                     )
@@ -194,7 +194,7 @@ with col_rated:
                         help=f"Search on {site_name}",
                     )
                 with c_del:
-                    if st.button("✕", key=f"del_{item_dict['id']}", help="Remove rating"):
+                    if st.button("✕", key=f"del_{item_dict['id']}", help="Remove rating", use_container_width=True):
                         with get_session() as sess:
                             remove_rating(sess, user_id, item_dict["id"])
                         st.session_state["profile_active_domain"] = dom_code

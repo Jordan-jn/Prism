@@ -221,7 +221,12 @@ with col_feed:
         if max_score <= 0:
             max_score = 1.0
 
-        for idx, item in enumerate(active_recs):
+        # High-performance batching: render top 25 picks initially to keep reloads instant
+        display_limit_key = f"feed_limit_{engine_mode}_{active_domain or 'all'}"
+        feed_limit = st.session_state.get(display_limit_key, 25)
+        visible_recs = active_recs[:feed_limit]
+
+        for idx, item in enumerate(visible_recs):
             match_pct = int((item["score"] / max_score) * 100)
             score_tier = "high" if match_pct >= 80 else ("mid" if match_pct >= 60 else "low")
 
@@ -346,6 +351,16 @@ with col_feed:
                             f'</div>',
                             unsafe_allow_html=True,
                         )
+
+        if len(active_recs) > feed_limit:
+            st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+            if st.button(
+                f"Show more ({feed_limit} of {len(active_recs)} shown)",
+                key=f"load_more_{engine_mode}_{active_domain or 'all'}",
+                use_container_width=True,
+            ):
+                st.session_state[display_limit_key] = feed_limit + 25
+                st.rerun()
 
 # ── 5. Right Column: Your Taste & Similar Taste ──────────────────────────────
 with col_side:

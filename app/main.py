@@ -10,17 +10,6 @@ if str(ROOT_DIR) not in sys.path:
 
 import streamlit as st
 
-# Hot-reload src modules once per server session (not on every rerun).
-# Without this guard the reload loop re-executes pandas/sklearn module-level
-# code on every browser refresh, adding ~1-2 s of cold-import overhead.
-if not st.session_state.get("_src_reloaded"):
-    for mod_name in list(sys.modules.keys()):
-        if mod_name.startswith("src."):
-            try:
-                importlib.reload(sys.modules[mod_name])
-            except Exception:
-                pass
-    st.session_state["_src_reloaded"] = True
 from src.auth import ensure_admin_user, is_admin_user
 from src.db import get_session, init_db, load_items
 from src.models import User
