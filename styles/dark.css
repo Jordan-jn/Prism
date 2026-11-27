@@ -310,56 +310,199 @@ div[class*="st-key-actions_"] button[kind="secondary"]:not([data-testid="stPopov
     color: #6B7280 !important;
 }
 
-/* Form inputs, selectbox & popovers */
+/* ── Form Inputs & Controls in Dark Mode (Streamlit 1.67) ── */
 .stTextInput input,
 .stTextArea textarea,
-.stNumberInput input {
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
     background-color: #161922 !important;
     color: #F3F4F6 !important;
     border-color: #262B36 !important;
 }
 
-/* Deep BaseWeb selectbox styling in dark mode */
-.stSelectbox div[data-baseweb="select"],
-.stSelectbox div[data-baseweb="select"] > div,
-[data-baseweb="select"] > div,
-div[data-baseweb="select"] > div {
-    background-color: #161922 !important;
-    color: #F3F4F6 !important;
-    border-color: #262B36 !important;
+/* 1. Selectbox (e.g. Delete User dropdown, Domain dropdown) */
+[data-testid="stSelectbox"],
+.stSelectbox {
+    background-color: transparent !important;
 }
 
-.stSelectbox div[data-baseweb="select"] *,
-[data-baseweb="select"] * {
+[data-testid="stSelectbox"] > div,
+[data-testid="stSelectbox"] [class*="equpb2c"],
+.stSelectbox > div {
+    background-color: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stSelectbox"] input,
+[data-testid="stSelectbox"] div,
+[data-testid="stSelectbox"] span,
+[data-testid="stSelectbox"] p,
+[data-testid="stSelectbox"] svg {
     color: #F3F4F6 !important;
     fill: #F3F4F6 !important;
 }
 
-/* Dropdown menu popover when selectbox is open */
-div[data-baseweb="popover"],
-div[data-baseweb="popover"] > div,
-ul[data-baseweb="menu"],
+[data-testid="stSelectbox"] input {
+    background-color: transparent !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stSelectbox"] button {
+    background-color: transparent !important;
+    color: #9CA3AF !important;
+    border: none !important;
+}
+
+[data-testid="stSelectbox"] button:hover {
+    color: #F3F4F6 !important;
+}
+
+/* Selectbox Dropdown Menu Popover */
+[data-testid="stSelectboxVirtualDropdown"],
+div[data-testid="stSelectboxVirtualDropdown"] > div,
+div[role="listbox"],
 ul[role="listbox"] {
     background-color: #161922 !important;
     border: 1px solid #262B36 !important;
     color: #F3F4F6 !important;
 }
 
-ul[data-baseweb="menu"] li,
-ul[role="listbox"] li,
-li[data-baseweb="menu-item"],
+div[role="listbox"] [role="option"],
+ul[role="listbox"] [role="option"],
 li[role="option"] {
     background-color: #161922 !important;
     color: #F3F4F6 !important;
 }
 
-ul[data-baseweb="menu"] li:hover,
-ul[role="listbox"] li:hover,
-li[data-baseweb="menu-item"]:hover,
+div[role="listbox"] [role="option"]:hover,
+ul[role="listbox"] [role="option"]:hover,
 li[role="option"]:hover,
-li[aria-selected="true"] {
+div[role="listbox"] [role="option"][aria-selected="true"],
+li[role="option"][aria-selected="true"] {
     background-color: #222734 !important;
     color: #FFFFFF !important;
+}
+
+/* 2. Number Input (Release Year field + Plus & Minus buttons) */
+[data-testid="stNumberInput"],
+.stNumberInput {
+    background-color: transparent !important;
+}
+
+[data-testid="stNumberInputContainer"],
+[data-testid="stNumberInput"] [class*="e579mqo0"],
+.stNumberInput [data-testid="stNumberInputContainer"],
+.stNumberInput > div {
+    background-color: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stNumberInputField"],
+input[data-testid="stNumberInputField"],
+.stNumberInput input {
+    background-color: #161922 !important;
+    color: #F3F4F6 !important;
+}
+
+/* The Plus (+) and Minus (-) step buttons */
+button[data-testid="stNumberInputStepDown"],
+button[data-testid="stNumberInputStepUp"],
+[data-testid="stNumberInput"] button {
+    background-color: #1B202C !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+button[data-testid="stNumberInputStepDown"]:hover,
+button[data-testid="stNumberInputStepUp"]:hover,
+[data-testid="stNumberInput"] button:hover {
+    background-color: #262E3F !important;
+    border-color: #3A4150 !important;
+    color: #FFFFFF !important;
+}
+
+button[data-testid="stNumberInputStepDown"] svg,
+button[data-testid="stNumberInputStepUp"] svg,
+[data-testid="stNumberInput"] button svg,
+button[data-testid="stNumberInputStepDown"] span,
+button[data-testid="stNumberInputStepUp"] span {
+    fill: #F3F4F6 !important;
+    color: #F3F4F6 !important;
+}
+
+/* 3. MultiSelect (Tags picker) */
+[data-testid="stMultiSelect"],
+.stMultiSelect {
+    background-color: transparent !important;
+}
+
+[data-testid="stMultiSelect"] > div,
+[data-testid="stMultiSelect"] [class*="eo2qvtu0"],
+[data-testid="stMultiSelectTagsContainer"],
+.stMultiSelect > div {
+    background-color: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stMultiSelect"] input {
+    background-color: transparent !important;
+    color: #F3F4F6 !important;
+}
+
+[data-testid="stMultiSelect"] span,
+[data-testid="stMultiSelect"] div,
+[data-testid="stMultiSelect"] p,
+[data-testid="stMultiSelect"] svg {
+    color: #F3F4F6 !important;
+    fill: #F3F4F6 !important;
+}
+
+[data-testid="stMultiSelect"] button {
+    background-color: transparent !important;
+    color: #9CA3AF !important;
+}
+
+/* MultiSelect Selected Option Pills */
+[data-testid="stMultiSelectTagsContainer"] [data-tag],
+[data-testid="stMultiSelect"] [data-tag],
+[data-testid="stMultiSelect"] span[data-baseweb="tag"] {
+    background-color: #222734 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+/* MultiSelect Dropdown Menu Popover */
+[data-testid="stMultiSelectDropdown"],
+div[data-testid="stMultiSelectDropdown"] > div {
+    background-color: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+div[data-testid="stMultiSelectDropdown"] [role="option"] {
+    background-color: #161922 !important;
+    color: #F3F4F6 !important;
+}
+
+div[data-testid="stMultiSelectDropdown"] [role="option"]:hover,
+div[data-testid="stMultiSelectDropdown"] [role="option"][aria-selected="true"] {
+    background-color: #222734 !important;
+    color: #FFFFFF !important;
+}
+
+/* BaseWeb fallback selectors */
+div[data-baseweb="select"],
+div[data-baseweb="select"] > div,
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+ul[data-baseweb="menu"],
+ul[role="listbox"] {
+    background-color: #161922 !important;
+    border-color: #262B36 !important;
+    color: #F3F4F6 !important;
 }
 
 /* Checkbox & toggle labels in dark mode */

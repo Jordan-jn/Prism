@@ -57,8 +57,7 @@ if "dark_mode" not in st.session_state:
 else:
     st.query_params["dark"] = "1" if st.session_state.get("dark_mode", False) else "0"
 
-# ── Stylesheet Loading (cached — avoids re-reading disk on every rerun) ──────
-@st.cache_resource
+# ── Stylesheet Loading ───────────────────────────────────────────────────────
 def _load_css(path: str) -> str:
     return Path(path).read_text(encoding="utf-8")
 
