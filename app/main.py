@@ -8,15 +8,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-# Hot-reload src modules during development
-for mod_name in list(sys.modules.keys()):
-    if mod_name.startswith("src."):
-        try:
-            importlib.reload(sys.modules[mod_name])
-        except Exception:
-            pass
-
 import streamlit as st
+
+# Hot-reload src modules once per server session (not on every rerun).
+# Without this guard the reload loop re-executes pandas/sklearn module-level
+# code on every browser refresh, adding ~1-2 s of cold-import overhead.
+if not st.session_state.get("_src_reloaded"):
+    for mod_name in list(sys.modules.keys()):
+        if mod_name.startswith("src."):
+            try:
+                importlib.reload(sys.modules[mod_name])
+            except Exception:
+                pass
+    st.session_state["_src_reloaded"] = True
 from src.auth import ensure_admin_user, is_admin_user
 from src.db import get_session, init_db, load_items
 from src.models import User
@@ -64,18 +68,20 @@ if "dark_mode" not in st.session_state:
 else:
     st.query_params["dark"] = "1" if st.session_state.get("dark_mode", False) else "0"
 
-# ── Stylesheet Loading ───────────────────────────────────────────────────────
+# ── Stylesheet Loading (cached — avoids re-reading disk on every rerun) ──────
+@st.cache_resource
+def _load_css(path: str) -> str:
+    return Path(path).read_text(encoding="utf-8")
+
 styles_dir = Path(__file__).parent.parent / "styles"
 theme_css_path = styles_dir / "theme.css"
 if theme_css_path.exists():
-    css_content = theme_css_path.read_text(encoding="utf-8")
-    st.markdown(f"<style>{css_content}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_load_css(str(theme_css_path))}</style>", unsafe_allow_html=True)
 
 if st.session_state.get("dark_mode", False):
     dark_css_path = styles_dir / "dark.css"
     if dark_css_path.exists():
-        dark_content = dark_css_path.read_text(encoding="utf-8")
-        st.markdown(f"<style>{dark_content}</style>", unsafe_allow_html=True)
+        st.markdown(f"<style>{_load_css(str(dark_css_path))}</style>", unsafe_allow_html=True)
 
 # ── Sidebar: Brand Wordmark at TOP ───────────────────────────────────────────
 with st.sidebar:
@@ -113,7 +119,7 @@ if "username" in st.session_state:
     uname = st.session_state["username"]
     initials = uname[:2].upper()
     is_admin = is_admin_user(uname)
-    status_label = "Administrator 🛡️" if is_admin else "Signed in"
+    status_label = "Administrator" if is_admin else "Signed in"
     status_color = "var(--accent, #2563EB)" if is_admin else "var(--text-muted, #8A8A93)"
 
     with st.sidebar:
