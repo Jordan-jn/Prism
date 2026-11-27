@@ -57,19 +57,17 @@ if "dark_mode" not in st.session_state:
 else:
     st.query_params["dark"] = "1" if st.session_state.get("dark_mode", False) else "0"
 
-# ── Stylesheet Loading ───────────────────────────────────────────────────────
-def _load_css(path: str) -> str:
-    return Path(path).read_text(encoding="utf-8")
-
+# ── Stylesheet Loading (single stable node to prevent element shifts on theme switch)
 styles_dir = Path(__file__).parent.parent / "styles"
-theme_css_path = styles_dir / "theme.css"
-if theme_css_path.exists():
-    st.markdown(f"<style>{_load_css(str(theme_css_path))}</style>", unsafe_allow_html=True)
+theme_file = styles_dir / "theme.css"
+dark_file = styles_dir / "dark.css"
 
-if st.session_state.get("dark_mode", False):
-    dark_css_path = styles_dir / "dark.css"
-    if dark_css_path.exists():
-        st.markdown(f"<style>{_load_css(str(dark_css_path))}</style>", unsafe_allow_html=True)
+theme_css = theme_file.read_text(encoding="utf-8") if theme_file.exists() else ""
+dark_css = ""
+if st.session_state.get("dark_mode", False) and dark_file.exists():
+    dark_css = dark_file.read_text(encoding="utf-8")
+
+st.markdown(f"<style id='prism-theme'>\n{theme_css}\n{dark_css}\n</style>", unsafe_allow_html=True)
 
 # ── Sidebar: Brand Wordmark at TOP ───────────────────────────────────────────
 with st.sidebar:

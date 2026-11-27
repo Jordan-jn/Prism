@@ -11,18 +11,19 @@ st.title("Account Settings")
 
 # 1. Appearance
 st.markdown("#### Appearance")
-current_dark = st.session_state.get("dark_mode", False)
+
+if "settings_dark_mode_toggle" not in st.session_state:
+    st.session_state["settings_dark_mode_toggle"] = st.session_state.get("dark_mode", False)
 
 
 def on_dark_mode_toggle():
     val = st.session_state.get("settings_dark_mode_toggle", False)
     st.session_state["dark_mode"] = val
-    st.query_params["dark"] = "1" if val else "0"
 
 
-is_dark = st.toggle(
+st.toggle(
     "Dark Mode",
-    value=current_dark,
+    value=st.session_state["settings_dark_mode_toggle"],
     key="settings_dark_mode_toggle",
     on_change=on_dark_mode_toggle,
 )
