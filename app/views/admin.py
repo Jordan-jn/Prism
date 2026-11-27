@@ -16,14 +16,14 @@ from src.tags import VOCAB
 # ── 1. Access Control Gate ───────────────────────────────────────────────────
 current_user = st.session_state.get("username", "")
 if not is_admin_user(current_user):
-    st.error("⛔ Access restricted to system administrators.")
+    st.error("Access restricted to administrators.")
     st.stop()
 
 # ── 2. Page Header ───────────────────────────────────────────────────────────
-st.markdown('<h1 class="page-title">Admin Control Center</h1>', unsafe_allow_html=True)
+st.markdown('<h1 class="page-title">Admin Dashboard</h1>', unsafe_allow_html=True)
 st.markdown(
     '<div class="page-subtitle">'
-    'Platform oversight, user activity monitoring, and catalog content management.'
+    'Manage user accounts and add new titles to the catalog.'
     '</div>',
     unsafe_allow_html=True,
 )
@@ -88,14 +88,14 @@ with kpi_c4:
 st.markdown('<hr class="section-divider">', unsafe_allow_html=True)
 
 # ── 4. User Monitoring & Catalog Management Tabs ─────────────────────────────
-tab_users, tab_catalog = st.tabs(["👥 User Monitoring", "➕ Add Title to Catalog"])
+tab_users, tab_catalog = st.tabs(["Users", "Add to Catalog"])
 
 # ── TAB 1: User Monitoring ───────────────────────────────────────────────────
 with tab_users:
-    st.markdown("### Platform Users & Activity")
-    st.caption("Real-time audit of registered accounts and their engagement across the platform.")
+    st.markdown("### Users & Activity")
+    st.caption("Registered accounts and rating counts.")
 
-    search_user = st.text_input("🔍 Search user by username", placeholder="Filter by username…", label_visibility="collapsed")
+    search_user = st.text_input("Search user by username", placeholder="Filter by username…", label_visibility="collapsed")
 
     with get_session() as sess:
         query = (
@@ -115,48 +115,71 @@ with tab_users:
         user_rows = query.all()
 
     if user_rows:
-        data = []
+        table_rows = []
         for uid, uname, is_pub, created, r_cnt in user_rows:
             date_str = created.strftime("%Y-%m-%d %H:%M") if created else "—"
-            visibility = "🌐 Public" if is_pub else "🔒 Private"
-            role = "🛡️ Admin" if is_admin_user(uname) else "👤 Member"
-            data.append({
-                "User ID": uid,
-                "Username": uname,
-                "Role": role,
-                "Items Rated": r_cnt,
-                "Profile": visibility,
-                "Joined On": date_str,
-            })
-        df_users = pd.DataFrame(data)
-        st.dataframe(df_users, use_container_width=True, hide_index=True)
-        st.caption(f"Showing {len(df_users)} user accounts.")
+            is_admin = is_admin_user(uname)
+            role_badge = '<span class="badge role-admin">Admin</span>' if is_admin else '<span class="badge role-member">Member</span>'
+            pub_badge = '<span class="badge pub-public">Public</span>' if is_pub else '<span class="badge pub-private">Private</span>'
+            table_rows.append(
+                f"<tr>"
+                f"<td class='col-id'>{uid}</td>"
+                f"<td class='col-user'><strong>{uname}</strong></td>"
+                f"<td class='col-role'>{role_badge}</td>"
+                f"<td class='col-rated'>{r_cnt}</td>"
+                f"<td class='col-pub'>{pub_badge}</td>"
+                f"<td class='col-date'>{date_str}</td>"
+                f"</tr>"
+            )
+
+        table_html = f"""
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th class="col-id">User ID</th>
+                        <th class="col-user">Username</th>
+                        <th class="col-role">Role</th>
+                        <th class="col-rated">Items Rated</th>
+                        <th class="col-pub">Profile</th>
+                        <th class="col-date">Joined On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {"".join(table_rows)}
+                </tbody>
+            </table>
+        </div>
+        """
+        st.markdown(table_html, unsafe_allow_html=True)
+        st.caption(f"Showing {len(user_rows)} user accounts.")
 
         st.markdown("---")
-        st.markdown("#### 🗑️ Remove User Account")
-        st.caption("Permanently delete a user account from the system. This safely cascades and removes all their ratings, tags, and profile data.")
+        st.markdown("#### Remove User Account")
+        st.caption("Delete a user account along with all of its ratings, tags, and profile data.")
 
         deletable_users = [u for u in user_rows if not is_admin_user(u[1])]
         if deletable_users:
             user_options = {u[0]: f"{u[1]} (ID: {u[0]} · {u[4]} ratings)" for u in deletable_users}
-            col_sel, col_btn = st.columns([3, 1])
+            col_sel, col_btn = st.columns([3, 1], vertical_alignment="center")
             with col_sel:
                 target_uid = st.selectbox(
                     "Select user to delete",
                     options=list(user_options.keys()),
                     format_func=lambda x: user_options[x],
                     label_visibility="collapsed",
+                    key="admin_delete_user_select",
                 )
             with col_btn:
-                btn_delete = st.button("🗑️ Delete Account", type="primary", use_container_width=True)
+                btn_delete = st.button("Delete Account", type="primary", use_container_width=True)
 
             if btn_delete and target_uid:
                 target_name = user_options[target_uid].split()[0]
                 with get_session() as sess:
                     success = delete_account(sess, target_uid)
                 if success:
-                    st.toast(f"User '{target_name}' deleted successfully.", icon="✅")
-                    st.success(f"User account '{target_name}' (ID: {target_uid}) was permanently deleted from the database.")
+                    st.toast(f"Deleted user '{target_name}'", icon=":material/check:")
+                    st.success(f"User '{target_name}' (ID: {target_uid}) was deleted.")
                     st.rerun()
                 else:
                     st.error("Failed to delete user account.")
@@ -167,27 +190,27 @@ with tab_users:
 
 # ── TAB 2: Add New Title to Catalog ──────────────────────────────────────────
 with tab_catalog:
-    st.markdown("### Add New Title to the Multi-Domain Catalog")
-    st.caption("New entries are immediately vectorized into the shared semantic space and recommended across domains.")
+    st.markdown("### Add New Title")
+    st.caption("New entries are saved to SQLite and added directly to the recommender catalog.")
 
     with st.form("admin_add_item_form", clear_on_submit=True):
         f_col1, f_col2 = st.columns([1, 2])
         with f_col1:
-            in_domain = st.selectbox("Media Domain", options=["game", "movie", "music"], format_func=lambda d: {"game": "🎮 Game", "movie": "🎬 Movie", "music": "🎵 Music"}[d])
+            in_domain = st.selectbox("Domain", options=["game", "movie", "music"], format_func=lambda d: {"game": "Game", "movie": "Movie", "music": "Music"}[d])
             in_year = st.number_input("Release Year", min_value=1950, max_value=2030, value=2024, step=1)
         with f_col2:
             in_title = st.text_input("Title *", placeholder="e.g. Interstellar, Elden Ring, Random Access Memories")
             in_creator = st.text_input("Creator / Studio / Artist", placeholder="e.g. Christopher Nolan, FromSoftware, Daft Punk")
 
-        in_desc = st.text_area("Synopsis / Description", placeholder="Brief description of the work and its narrative vibe…", max_chars=500)
+        in_desc = st.text_area("Description", placeholder="Short summary or style notes…", max_chars=500)
         in_tags = st.multiselect(
-            "Assign Shared Semantic Tags (Select at least 2) *",
+            "Tags (select at least 2) *",
             options=VOCAB,
             default=[],
-            help="Select mood, genre, and theme tags from the controlled 48-tag vocabulary.",
+            help="Pick tags from the 48-tag vocabulary.",
         )
 
-        submitted = st.form_submit_button("🚀 Add to Catalog", use_container_width=True)
+        submitted = st.form_submit_button("Add to Catalog", use_container_width=True)
 
         if submitted:
             if not in_title.strip():
@@ -237,5 +260,5 @@ with tab_catalog:
                 # Clear cache so recommender reloads catalog on next query
                 st.cache_resource.clear()
 
-                st.success(f"✅ Successfully added '{in_title}' to the {in_domain.upper()} catalog with {len(in_tags)} tags! It is now live in the recommender.")
+                st.success(f"Added '{in_title}' to the {in_domain} catalog with {len(in_tags)} tags.")
                 st.rerun()

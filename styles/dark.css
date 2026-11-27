@@ -310,17 +310,147 @@ div[class*="st-key-actions_"] button[kind="secondary"]:not([data-testid="stPopov
     color: #6B7280 !important;
 }
 
-/* Form inputs & popover */
-.stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
+/* Form inputs, selectbox & popovers */
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
     background-color: #161922 !important;
     color: #F3F4F6 !important;
     border-color: #262B36 !important;
+}
+
+/* Deep BaseWeb selectbox styling in dark mode */
+.stSelectbox div[data-baseweb="select"],
+.stSelectbox div[data-baseweb="select"] > div,
+[data-baseweb="select"] > div,
+div[data-baseweb="select"] > div {
+    background-color: #161922 !important;
+    color: #F3F4F6 !important;
+    border-color: #262B36 !important;
+}
+
+.stSelectbox div[data-baseweb="select"] *,
+[data-baseweb="select"] * {
+    color: #F3F4F6 !important;
+    fill: #F3F4F6 !important;
+}
+
+/* Dropdown menu popover when selectbox is open */
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+ul[data-baseweb="menu"],
+ul[role="listbox"] {
+    background-color: #161922 !important;
+    border: 1px solid #262B36 !important;
+    color: #F3F4F6 !important;
+}
+
+ul[data-baseweb="menu"] li,
+ul[role="listbox"] li,
+li[data-baseweb="menu-item"],
+li[role="option"] {
+    background-color: #161922 !important;
+    color: #F3F4F6 !important;
+}
+
+ul[data-baseweb="menu"] li:hover,
+ul[role="listbox"] li:hover,
+li[data-baseweb="menu-item"]:hover,
+li[role="option"]:hover,
+li[aria-selected="true"] {
+    background-color: #222734 !important;
+    color: #FFFFFF !important;
+}
+
+/* Checkbox & toggle labels in dark mode */
+.stCheckbox label,
+.stCheckbox label p,
+.stCheckbox label span,
+[data-testid="stCheckbox"] label * {
+    color: #F3F4F6 !important;
 }
 
 [data-testid="stPopoverBody"] {
     background: #161922 !important;
     border-color: #262B36 !important;
     color: #F3F4F6 !important;
+}
+
+/* ── Admin Dashboard Users Table (Dark Mode) ── */
+.admin-table-container {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid #262B36 !important;
+    border-radius: 8px !important;
+    background: #161922 !important;
+    margin-bottom: 8px !important;
+}
+
+.admin-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 13.5px !important;
+    text-align: left !important;
+    background: #161922 !important;
+}
+
+.admin-table thead {
+    position: sticky !important;
+    top: 0 !important;
+    background: #1B202C !important;
+    z-index: 2 !important;
+    border-bottom: 1px solid #262B36 !important;
+}
+
+.admin-table th {
+    padding: 10px 14px !important;
+    font-weight: 600 !important;
+    color: #9CA3AF !important;
+    font-size: 12px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    background: #1B202C !important;
+    border-bottom: 1px solid #262B36 !important;
+}
+
+.admin-table td {
+    padding: 10px 14px !important;
+    border-bottom: 1px solid #202531 !important;
+    color: #F3F4F6 !important;
+    background: #161922 !important;
+}
+
+.admin-table tr:hover td {
+    background: #1E2330 !important;
+}
+
+.admin-table .badge {
+    display: inline-block !important;
+    padding: 2px 8px !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+
+.admin-table .badge.role-admin {
+    background: rgba(234, 88, 12, 0.2) !important;
+    color: #FB923C !important;
+    font-weight: 600 !important;
+}
+
+.admin-table .badge.role-member {
+    background: #222734 !important;
+    color: #9CA3AF !important;
+}
+
+.admin-table .badge.pub-public {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #34D399 !important;
+}
+
+.admin-table .badge.pub-private {
+    background: #222734 !important;
+    color: #9CA3AF !important;
 }
 
 hr {

@@ -12,38 +12,49 @@ st.title("Account Settings")
 # 1. Appearance
 st.markdown("#### Appearance")
 current_dark = st.session_state.get("dark_mode", False)
+
+
+def on_dark_mode_toggle():
+    val = st.session_state.get("settings_dark_mode_toggle", False)
+    st.session_state["dark_mode"] = val
+    st.query_params["dark"] = "1" if val else "0"
+
+
 is_dark = st.toggle(
     "Dark Mode",
     value=current_dark,
     key="settings_dark_mode_toggle",
+    on_change=on_dark_mode_toggle,
 )
-if is_dark != current_dark:
-    st.session_state["dark_mode"] = is_dark
-    st.query_params["dark"] = "1" if is_dark else "0"
-    st.rerun()
 
 st.divider()
 
 # 2. Profile Visibility
 st.markdown("#### Profile Visibility")
-with get_session() as sess:
-    user = sess.query(User).filter(User.id == user_id).first()
-    is_public = user.is_public if user else True
 
-new_visibility = st.checkbox(
-    "Public profile (allows discovery in similar taste matching)",
-    value=is_public,
-)
+if "is_public" not in st.session_state:
+    with get_session() as sess:
+        user = sess.query(User).filter(User.id == user_id).first()
+        st.session_state["is_public"] = user.is_public if user else True
 
-if new_visibility != is_public:
+
+def on_visibility_toggle():
+    new_val = st.session_state.get("settings_public_profile_checkbox", True)
     with get_session() as sess:
         u = sess.query(User).filter(User.id == user_id).first()
         if u:
-            u.is_public = new_visibility
+            u.is_public = new_val
             sess.commit()
-            st.session_state["is_public"] = new_visibility
-            st.toast("Privacy preference saved", icon="✅")
-            st.rerun()
+    st.session_state["is_public"] = new_val
+    st.toast("Privacy preference saved", icon=":material/check:")
+
+
+st.checkbox(
+    "Public profile (allows discovery in similar taste matching)",
+    value=st.session_state["is_public"],
+    key="settings_public_profile_checkbox",
+    on_change=on_visibility_toggle,
+)
 
 st.divider()
 
