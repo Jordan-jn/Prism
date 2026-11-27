@@ -20,14 +20,14 @@ from src.tags import GENRE_TAGS, MOOD_TAGS, MUSIC_TAGS, THEME_TAGS, VOCAB
 
 
 def external_url(domain: str, title: str, creator: str = "") -> tuple[str, str, str]:
-    """Return (site_name, emoji, url) for external media search."""
+    """Return (site_name, short_icon, url) for external media search."""
     q = quote_plus(f"{title} {creator}".strip())
     if domain == "game":
-        return "Steam", "🎮", f"https://store.steampowered.com/search/?term={q}"
+        return "Steam", "↗", f"https://store.steampowered.com/search/?term={q}"
     elif domain == "movie":
-        return "IMDb", "🎬", f"https://www.imdb.com/find/?q={q}"
+        return "IMDb", "↗", f"https://www.imdb.com/find/?q={q}"
     else:
-        return "Spotify", "🎵", f"https://open.spotify.com/search/{quote_plus(title)}"
+        return "Spotify", "↗", f"https://open.spotify.com/search/{quote_plus(title)}"
 
 
 user_id = st.session_state["user_id"]
@@ -61,15 +61,15 @@ total_rated = len(rated_games) + len(rated_movies) + len(rated_music)
 
 # ── Header ───────────────────────────────────────────────────────────────────
 st.title("Profile & Library")
-st.caption("Manage your taste preferences, semantic tags, and rated collection across domains.")
+st.caption("Manage your taste description, tags, and rated items.")
 
 # ── Taste Preferences Card ───────────────────────────────────────────────────
 with st.container(border=True):
     col_desc, col_tags = st.columns([1, 1], gap="large")
 
     with col_desc:
-        st.markdown("**Taste Description**")
-        st.caption("Describe your favorite themes, atmospheres, or narrative vibes (max 500 chars).")
+        st.markdown("**About your taste**")
+        st.caption("Describe genres, moods, or worlds you enjoy (max 500 chars).")
 
         desc_input = st.text_area(
             "Description",
@@ -77,7 +77,7 @@ with st.container(border=True):
             max_chars=500,
             height=110,
             label_visibility="collapsed",
-            placeholder="e.g. Atmospheric sci-fi with deep narrative mystery, paired with melancholic acoustic and synth soundscapes...",
+            placeholder="e.g. Dark sci-fi games, mystery thrillers, or acoustic indie music...",
         )
 
         c_btn, c_char = st.columns([1, 1])
@@ -85,7 +85,7 @@ with st.container(border=True):
             if st.button("Extract Tags", type="primary", use_container_width=True):
                 with get_session() as sess:
                     _, tags, source = set_description(sess, user_id, desc_input)
-                st.toast(f"Extracted {len(tags)} tags via {source}", icon="✅")
+                st.toast(f"Extracted {len(tags)} tags", icon=":material/check:")
                 st.rerun()
         with c_char:
             st.markdown(
@@ -95,8 +95,8 @@ with st.container(border=True):
             )
 
     with col_tags:
-        st.markdown(f"**Active Semantic Tags** ({len(current_tags)})")
-        st.caption("Shared vocabulary tags used to compute your cross-domain matches.")
+        st.markdown(f"**Your tags** ({len(current_tags)})")
+        st.caption("Used by Tag Match to find similar items across all domains.")
 
         if current_tags:
             tags_html = " ".join([f"<code>{t}</code>" for t in sorted(current_tags)])
@@ -104,7 +104,7 @@ with st.container(border=True):
         else:
             st.caption("No tags yet. Write a description or pick tags manually below.")
 
-        with st.expander("Fine-tune tags manually", expanded=False):
+        with st.expander("Edit tags manually", expanded=False):
             t1, t2, t3, t4 = st.tabs(["Genres", "Themes", "Moods", "Music"])
             with t1:
                 sel_g = st.multiselect("Genres", GENRE_TAGS, default=[t for t in GENRE_TAGS if t in current_tags], label_visibility="collapsed", key="sel_g")
@@ -119,7 +119,7 @@ with st.container(border=True):
                 all_sel = list(set(sel_g + sel_t + sel_m + sel_mu))
                 with get_session() as sess:
                     set_user_tags(sess, user_id, all_sel, source="user")
-                st.toast("Tags updated successfully!", icon="✅")
+                st.toast("Tags updated", icon=":material/check:")
                 st.rerun()
 
 st.markdown("---")
@@ -127,27 +127,25 @@ st.markdown("---")
 # ── Library by Domain ────────────────────────────────────────────────────────
 domain_keys = ["game", "movie", "music"]
 domain_labels = {
-    "game": f"🎮 Games ({len(rated_games)})",
-    "movie": f"🎬 Movies ({len(rated_movies)})",
-    "music": f"🎵 Music ({len(rated_music)})",
+    "game": f"Games ({len(rated_games)})",
+    "movie": f"Movies ({len(rated_movies)})",
+    "music": f"Music ({len(rated_music)})",
 }
 
-if "profile_active_domain" not in st.session_state:
-    st.session_state["profile_active_domain"] = "game"
-
-# Segmented control tab bar that preserves user selection across reruns
+# Segmented control tab bar — bind to URL so the chosen tab survives page refresh
 chosen_dom = st.segmented_control(
     "Library Domain",
     options=domain_keys,
     format_func=lambda d: domain_labels[d],
-    default=st.session_state["profile_active_domain"],
+    default="game",
     key="profile_active_domain_ctrl",
     label_visibility="collapsed",
+    required=True,
+    bind="query-params",
 )
-if chosen_dom:
-    st.session_state["profile_active_domain"] = chosen_dom
 
-dom_code = st.session_state["profile_active_domain"]
+dom_code = chosen_dom or "game"
+st.session_state["profile_active_domain"] = dom_code
 
 config_map = {
     "game": ("Game", "Developer", rated_games),
@@ -325,14 +323,14 @@ with col_explore:
                         with get_session() as sess:
                             add_rating(sess, user_id, active_item["id"], rating_val)
                         st.session_state["profile_active_domain"] = dom_code
-                        st.toast(f"Saved {active_item['title']} ({rating_val}★)", icon="✅")
+                        st.toast(f"Saved {active_item['title']} ({rating_val}★)", icon=":material/check:")
                         st.rerun()
                 with c_ext_btn:
                     site_name, site_icon, site_url = external_url(
                         dom_code, active_item["title"], active_item.get("creator", "")
                     )
                     st.link_button(
-                        f"{site_icon} {site_name}",
+                        f"{site_name} {site_icon}",
                         site_url,
                         use_container_width=True,
                         help=f"Search on {site_name}",
@@ -354,7 +352,7 @@ with col_explore:
                             with get_session() as sess:
                                 add_rating(sess, user_id, it["id"], r_val)
                             st.session_state["profile_active_domain"] = dom_code
-                            st.toast(f"Added {it['title']}!", icon="✅")
+                            st.toast(f"Added {it['title']}", icon=":material/check:")
                             st.rerun()
                     with c_ll:
                         site_name, site_icon, site_url = external_url(
@@ -391,7 +389,7 @@ with col_explore:
                                 year=int(c_year) if c_year else None,
                             )
                         st.session_state["profile_active_domain"] = dom_code
-                        st.toast(f"Added {new_it.title} to library!", icon="✅")
+                        st.toast(f"Added {new_it.title} to library", icon=":material/check:")
                         st.rerun()
                     except ValueError as err:
                         st.error(str(err))

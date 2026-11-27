@@ -1,10 +1,14 @@
 """Discover View — PRISM Editorial Design System (Fraunces & Inter Tight)."""
 from urllib.parse import quote_plus
 import streamlit as st
-from src.config import MODEL_VERSION
+from sqlalchemy import func
+
+from src.collab_recommender import CollaborativeRecommender
+from src.config import CF_MODEL_VERSION, MODEL_VERSION
 from src.db import get_session
 from src.feedback import record_feedback
-from src.profile_service import add_rating, get_user_tags
+from src.models import Rating
+from src.profile_service import add_rating
 from src.recommender import Recommender
 
 
@@ -32,41 +36,106 @@ def get_meta_icon_svg(domain: str) -> str:
 user_id = st.session_state["user_id"]
 username = st.session_state.get("username", "User")
 
-# ── 1. Page Header ───────────────────────────────────────────────────────────
+# ── 1. Page Header & Engine Selector ─────────────────────────────────────────
 st.markdown('<h1 class="page-title">For You</h1>', unsafe_allow_html=True)
-st.markdown(
-    '<div class="page-subtitle">'
-    'Cross-domain discovery across Games, Movies, and Music based on your shared tag profile.'
-    '</div>',
-    unsafe_allow_html=True,
+
+engine_options = ["tfidf", "svd"]
+engine_labels = {
+    "tfidf": "Tag Match (TF-IDF)",
+    "svd": "Collaborative ML (SVD)",
+}
+if "reco_engine_mode" not in st.session_state:
+    st.session_state["reco_engine_mode"] = "tfidf"
+
+chosen_engine = st.segmented_control(
+    "Recommendation Engine",
+    options=engine_options,
+    format_func=lambda m: engine_labels[m],
+    default="tfidf",
+    key="reco_engine_ctrl",
+    label_visibility="collapsed",
+    required=True,
+    bind="query-params",
 )
 
-# ── 2. Data Retrieval ────────────────────────────────────────────────────────
+engine_mode = chosen_engine or "tfidf"
+st.session_state["reco_engine_mode"] = engine_mode
+active_model_version = CF_MODEL_VERSION if engine_mode == "svd" else MODEL_VERSION
+
+if engine_mode == "svd":
+    st.markdown(
+        '<div class="page-subtitle">'
+        'Recommendations learned from user rating patterns (TruncatedSVD, no tags used).'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        '<div class="page-subtitle">'
+        'Recommendations across games, movies, and music based on your taste profile.'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+# ── 2. Cached Models & Data Retrieval ────────────────────────────────────────
 @st.cache_resource
 def get_cached_recommender() -> Recommender:
     return Recommender()
 
 
+@st.cache_resource
+def get_cached_collab_recommender(ratings_signature: tuple[int, int]) -> CollaborativeRecommender:
+    with get_session() as s:
+        model = CollaborativeRecommender(n_components=16)
+        model.fit(s)
+        return model
+
+
 rec = get_cached_recommender()
+collab = None
+collab_diag = None
 
 with get_session() as sess:
-    # Fetch broad pool across all domains — low threshold to ensure cross-domain results
-    all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.05)
-    if not all_recs:
-        all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=30, min_score=0.0)
+    if engine_mode == "svd":
+        r_count, r_sum = sess.query(
+            func.count(Rating.user_id),
+            func.coalesce(func.sum(Rating.value), 0),
+        ).one()
+        ratings_sig = (int(r_count or 0), int(r_sum or 0))
+        collab = get_cached_collab_recommender(ratings_sig)
+        collab_diag = collab.get_user_diagnostic(sess, user_id)
 
-    # Guarantee at least some results from each domain if available
-    seen_ids = {r["item_id"] for r in all_recs}
-    for dom in ["game", "movie", "music"]:
-        dom_count = sum(1 for r in all_recs if r["domain"] == dom)
-        if dom_count < 3:
-            extras = rec.recommend(
-                sess, user_id=user_id, domain=dom, k=5, min_score=0.0
-            )
-            for item in extras:
-                if item["item_id"] not in seen_ids:
-                    all_recs.append(item)
-                    seen_ids.add(item["item_id"])
+        all_recs = collab.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.01)
+        seen_ids = {r["item_id"] for r in all_recs}
+        for dom in ["game", "movie", "music"]:
+            dom_count = sum(1 for r in all_recs if r["domain"] == dom)
+            if dom_count < 3:
+                extras = collab.recommend(
+                    sess, user_id=user_id, domain=dom, k=5, min_score=0.005
+                )
+                for item in extras:
+                    if item["item_id"] not in seen_ids:
+                        all_recs.append(item)
+                        seen_ids.add(item["item_id"])
+    else:
+        # Fetch broad pool across all domains — low threshold to ensure cross-domain results
+        all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=100, min_score=0.05)
+        if not all_recs:
+            all_recs = rec.recommend(sess, user_id=user_id, domain=None, k=30, min_score=0.0)
+
+        # Guarantee at least some results from each domain if available
+        seen_ids = {r["item_id"] for r in all_recs}
+        for dom in ["game", "movie", "music"]:
+            dom_count = sum(1 for r in all_recs if r["domain"] == dom)
+            if dom_count < 3:
+                extras = rec.recommend(
+                    sess, user_id=user_id, domain=dom, k=5, min_score=0.0
+                )
+                for item in extras:
+                    if item["item_id"] not in seen_ids:
+                        all_recs.append(item)
+                        seen_ids.add(item["item_id"])
 
 # ── 3. Filter Row with Dynamic Counts ────────────────────────────────────────
 all_cnt = len(all_recs)
@@ -85,6 +154,7 @@ with filter_col:
         "Filter by domain",
         options=[chip_all, chip_games, chip_movies, chip_music],
         default=chip_all,
+        key=f"domain_filter_{engine_mode}",
         label_visibility="collapsed",
     )
 
@@ -115,11 +185,32 @@ col_feed, col_side = st.columns([3, 1], gap="large")
 
 with col_feed:
     if not active_recs:
+        if engine_mode == "svd" and collab_diag is not None:
+            if collab_diag["user_rating_count"] == 0:
+                empty_title = "No ratings yet"
+                empty_desc = (
+                    "Rate a few titles in My Profile to use Collaborative ML, "
+                    "or switch to Tag Match (TF-IDF) for description-based matches."
+                )
+            elif collab_diag["crowd_overlap_count"] == 0:
+                empty_title = "Not enough shared ratings yet"
+                empty_desc = (
+                    "None of your rated titles have been rated by other users yet. "
+                    "Rate 1–2 popular titles in My Profile (e.g. Inception, GTA V, or Terraria), "
+                    "or switch to Tag Match (TF-IDF)."
+                )
+            else:
+                empty_title = "No unrated matches in this category"
+                empty_desc = "Try switching to All or rating a few more titles."
+        else:
+            empty_title = "Your profile is still empty"
+            empty_desc = "Add a taste description or rate a few titles in My Profile to see recommendations."
+
         st.markdown(
-            """
+            f"""
             <div class="empty-state-card">
-                <div class="empty-state-title">Taste profile not yet established</div>
-                <div class="empty-state-desc">Rate a few titles in My Profile to generate tailored cross-domain recommendations.</div>
+                <div class="empty-state-title">{empty_title}</div>
+                <div class="empty-state-desc">{empty_desc}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -145,19 +236,28 @@ with col_feed:
             all_tags = item.get("all_tags", [])
             genres_str = " · ".join(t.capitalize() for t in all_tags[:4]) if all_tags else dom_upper
 
-            # Matches line: only tags that actually match this item
-            shared_tags = item.get("shared_tags", [])
-            if shared_tags:
-                bold_tags = ", ".join(f"<b>{t}</b>" for t in shared_tags)
-                why_html = f'<div class="rec-why">Matches your taste in {bold_tags}</div>'
+            # Matches explanation line (Tag Match vs SVD Collaborative ML)
+            if engine_mode == "svd":
+                crowd_cnt = item.get("crowd_ratings", 0)
+                rating_word = "rating" if crowd_cnt == 1 else "ratings"
+                why_html = (
+                    f'<div class="rec-why">'
+                    f'Based on <b>{crowd_cnt}</b> user {rating_word} (no tags used)'
+                    f'</div>'
+                )
             else:
-                why_html = '<div class="rec-why">Matches your overall taste profile</div>'
+                shared_tags = item.get("shared_tags", [])
+                if shared_tags:
+                    bold_tags = ", ".join(f"<b>{t}</b>" for t in shared_tags)
+                    why_html = f'<div class="rec-why">Shared tags: {bold_tags}</div>'
+                else:
+                    why_html = '<div class="rec-why">Matches your profile</div>'
 
             # External platform link
             site_name, site_url = external_url(item["domain"], item["title"], item.get("creator", ""))
 
             # Single Recommendation Card Container
-            with st.container(key=f"card_{item['item_id']}_{idx}"):
+            with st.container(key=f"card_{engine_mode}_{item['item_id']}_{idx}"):
                 # Top half: metadata, title, genres, match line, score
                 card_top_html = f"""
                 <div class="rec-top">
@@ -175,23 +275,26 @@ with col_feed:
                 """
                 st.markdown(card_top_html, unsafe_allow_html=True)
 
-                # Action row: exactly one filled button (+ Add to library), ghost icons, text link
-                with st.container(key=f"actions_{item['item_id']}_{idx}"):
-                    c_add, c_rel, c_dsm, c_link = st.columns([130, 36, 36, 120])
+                # Action row: primary button (+ Add to library), icon actions, text link
+                with st.container(key=f"actions_{engine_mode}_{item['item_id']}_{idx}"):
+                    c_add, c_rel, c_dsm, c_link = st.columns(
+                        [200, 56, 56, 120],
+                        vertical_alignment="center",
+                    )
 
                     with c_add:
-                        with st.popover("+ Add to library"):
+                        with st.popover("+ Add to library", type="primary", width="content"):
                             st.markdown(f"**{item['title']}**")
                             st.caption("Select your rating to save to your library:")
                             stars = st.select_slider(
                                 "Rating",
                                 options=[1, 2, 3, 4, 5],
                                 value=4,
-                                key=f"pop_star_{item['item_id']}_{idx}",
+                                key=f"pop_star_{engine_mode}_{item['item_id']}_{idx}",
                             )
                             if st.button(
                                 "Confirm rating",
-                                key=f"pop_btn_{item['item_id']}_{idx}",
+                                key=f"pop_btn_{engine_mode}_{item['item_id']}_{idx}",
                                 type="primary",
                                 use_container_width=True,
                             ):
@@ -204,11 +307,17 @@ with col_feed:
                         if st.button(
                             "",
                             icon=":material/thumb_up:",
-                            key=f"like_{item['item_id']}_{idx}",
+                            key=f"like_{engine_mode}_{item['item_id']}_{idx}",
                             help="More like this",
                         ):
                             with get_session() as sess:
-                                record_feedback(sess, user_id, item["item_id"], thumbs=1, model_version=MODEL_VERSION)
+                                record_feedback(
+                                    sess,
+                                    user_id,
+                                    item["item_id"],
+                                    thumbs=1,
+                                    model_version=active_model_version,
+                                )
                             st.toast("Marked as relevant", icon=":material/thumb_up:")
                             st.rerun()
 
@@ -216,11 +325,17 @@ with col_feed:
                         if st.button(
                             "",
                             icon=":material/close:",
-                            key=f"dislike_{item['item_id']}_{idx}",
+                            key=f"dislike_{engine_mode}_{item['item_id']}_{idx}",
                             help="Not interested",
                         ):
                             with get_session() as sess:
-                                record_feedback(sess, user_id, item["item_id"], thumbs=-1, model_version=MODEL_VERSION)
+                                record_feedback(
+                                    sess,
+                                    user_id,
+                                    item["item_id"],
+                                    thumbs=-1,
+                                    model_version=active_model_version,
+                                )
                             st.toast("Not interested", icon=":material/close:")
                             st.rerun()
 
@@ -234,40 +349,86 @@ with col_feed:
 
 # ── 5. Right Column: Your Taste & Similar Taste ──────────────────────────────
 with col_side:
-    with get_session() as sess:
-        # Full taste profile: description tags + tags learned from 3+ star ratings
-        all_taste_tags = rec.get_user_taste_tags(sess, user_id)
-        user_tags = sorted(list(all_taste_tags))
+    if engine_mode == "svd" and collab is not None and collab_diag is not None:
+        st.markdown('<div class="taste-section-title">Model Info (SVD)</div>', unsafe_allow_html=True)
+        var_pct = int(round(collab_diag["explained_variance"] * 100))
+        st.markdown(
+            f"""
+            <div style="font-size:13px; line-height:1.6; margin-bottom:16px;">
+                <div><b>Method:</b> TruncatedSVD ({collab_diag['n_components']} factors)</div>
+                <div><b>Matrix:</b> {collab_diag['n_users']} users × {collab_diag['n_items']} items</div>
+                <div><b>Ratings used:</b> {collab_diag['n_ratings']} ({var_pct}% variance)</div>
+                <div><b>Your overlap:</b> {collab_diag['crowd_overlap_count']} / {collab_diag['user_rating_count']} rated</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    st.markdown(f'<div class="taste-section-title">Your taste ({len(user_tags)})</div>', unsafe_allow_html=True)
-    if user_tags:
-        chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in user_tags])
-        st.markdown(f'<div class="taste-chips-container">{chips_html}</div>', unsafe_allow_html=True)
-    else:
-        st.caption("No tags yet. Build your profile in My Profile.")
+        st.markdown('<div class="taste-section-title taste-similar-title">Similar Users</div>', unsafe_allow_html=True)
+        with get_session() as sess:
+            sim_users = collab.similar_users(sess, user_id=user_id, k=10)
 
-    st.markdown('<div class="taste-section-title taste-similar-title">Similar Taste</div>', unsafe_allow_html=True)
-    with get_session() as sess:
-        sim_users = rec.similar_users(sess, user_id=user_id, k=10)
-
-    if not sim_users:
-        st.caption("No public members with overlapping taste tags yet.")
-    else:
-        for u in sim_users:
-            sim_pct = int(u["similarity"] * 100)
-            shared_tags_str = ", ".join(u["shared_tags"]) if u.get("shared_tags") else "Shared profile vibes"
-            st.markdown(
-                f"""
-                <div class="twin-row">
-                    <div class="twin-header">
-                        <span class="twin-name">{u['username']}</span>
-                        <span class="twin-pct">{sim_pct}% overlap</span>
+        if not sim_users:
+            st.caption("Rate 1–2 popular titles to find users with similar ratings.")
+        else:
+            for u in sim_users:
+                sim_pct = int(u["similarity"] * 100)
+                common_cnt = u.get("common_ratings", 0)
+                sub_str = (
+                    f"{common_cnt} shared rating(s)"
+                    if common_cnt > 0
+                    else "Similar rating pattern"
+                )
+                st.markdown(
+                    f"""
+                    <div class="twin-row">
+                        <div class="twin-header">
+                            <span class="twin-name">{u['username']}</span>
+                            <span class="twin-pct">{sim_pct}% overlap</span>
+                        </div>
+                        <div class="twin-bar-bg">
+                            <div class="twin-bar-fill" style="width: {max(sim_pct, 4)}%;"></div>
+                        </div>
+                        <div class="twin-tags">{sub_str}</div>
                     </div>
-                    <div class="twin-bar-bg">
-                        <div class="twin-bar-fill" style="width: {max(sim_pct, 4)}%;"></div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+    else:
+        with get_session() as sess:
+            # Full taste profile: description tags + tags learned from 3+ star ratings
+            all_taste_tags = rec.get_user_taste_tags(sess, user_id)
+            user_tags = sorted(list(all_taste_tags))
+
+        st.markdown(f'<div class="taste-section-title">Your taste ({len(user_tags)})</div>', unsafe_allow_html=True)
+        if user_tags:
+            chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in user_tags])
+            st.markdown(f'<div class="taste-chips-container">{chips_html}</div>', unsafe_allow_html=True)
+        else:
+            st.caption("No tags yet. Build your profile in My Profile.")
+
+        st.markdown('<div class="taste-section-title taste-similar-title">Similar Taste</div>', unsafe_allow_html=True)
+        with get_session() as sess:
+            sim_users = rec.similar_users(sess, user_id=user_id, k=10)
+
+        if not sim_users:
+            st.caption("No public members with overlapping taste tags yet.")
+        else:
+            for u in sim_users:
+                sim_pct = int(u["similarity"] * 100)
+                shared_tags_str = ", ".join(u["shared_tags"]) if u.get("shared_tags") else "Shared profile vibes"
+                st.markdown(
+                    f"""
+                    <div class="twin-row">
+                        <div class="twin-header">
+                            <span class="twin-name">{u['username']}</span>
+                            <span class="twin-pct">{sim_pct}% overlap</span>
+                        </div>
+                        <div class="twin-bar-bg">
+                            <div class="twin-bar-fill" style="width: {max(sim_pct, 4)}%;"></div>
+                        </div>
+                        <div class="twin-tags">{shared_tags_str}</div>
                     </div>
-                    <div class="twin-tags">{shared_tags_str}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                    """,
+                    unsafe_allow_html=True,
+                )
