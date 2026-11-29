@@ -68,10 +68,23 @@ reco-project/
 ├── styles/
 │   ├── theme.css                 # Editorial typography and light mode design system
 │   └── dark.css                  # High-contrast dark theme overrides
-├── tests/                        # 34 comprehensive pytest test suites (unit, integration, model, UI smoke)
+├── tests/                        # 40 comprehensive pytest test suites (unit, integration, model, UI smoke)
 ├── docs/                         # Requirements, architecture diagrams, and mockups
 └── requirements.txt              # Production and test dependencies
 ```
+
+---
+
+## Screenshots & Interface Walkthrough
+
+| **Multi-Domain Recommendations ("For You")** | **Taste Profile & Library Management** |
+| :---: | :---: |
+| ![Recommendations](docs/en/images/EN_07_mockup_recommendations.png) | ![Profile](docs/en/images/EN_06_mockup_profile.png) |
+
+| **Authentication Gate** | **Account Settings & Privacy** |
+| :---: | :---: |
+| ![Login](docs/en/images/EN_05_mockup_login.png) | ![Settings](docs/en/images/EN_09_mockup_settings.png) |
+
 
 ---
 

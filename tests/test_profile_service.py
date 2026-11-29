@@ -99,3 +99,23 @@ def test_search_items_no_detached_error(session):
         # Accessing title outside session must not raise DetachedInstanceError
         assert r.title == "Starfield"
         assert r.creator == "Bethesda"
+
+
+def test_onboarding_batch_ratings(session):
+    user = register_user(session, "onboard_user", "password123")
+    offsets = {"game": 100, "movie": 200, "music": 300}
+    # Add 3 items per category as done during onboarding (F8)
+    for domain, base_id in offsets.items():
+        for i in range(1, 4):
+            item_id = base_id + i
+            item = Item(id=item_id, domain=domain, title=f"{domain.capitalize()} {i}", creator="Studio")
+            session.add(item)
+            add_rating(session, user.id, item_id, 5)
+    session.commit()
+
+    assert len(list_ratings(session, user.id, domain="game")) == 3
+    assert len(list_ratings(session, user.id, domain="movie")) == 3
+    assert len(list_ratings(session, user.id, domain="music")) == 3
+    assert len(list_ratings(session, user.id)) == 9
+
+
