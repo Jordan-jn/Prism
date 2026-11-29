@@ -23,7 +23,6 @@ def on_dark_mode_toggle():
 
 st.toggle(
     "Dark Mode",
-    value=st.session_state["settings_dark_mode_toggle"],
     key="settings_dark_mode_toggle",
     on_change=on_dark_mode_toggle,
 )
@@ -33,10 +32,11 @@ st.divider()
 # 2. Profile Visibility
 st.markdown("#### Profile Visibility")
 
-if "is_public" not in st.session_state:
+if "settings_public_profile_checkbox" not in st.session_state:
     with get_session() as sess:
         user = sess.query(User).filter(User.id == user_id).first()
-        st.session_state["is_public"] = user.is_public if user else True
+        st.session_state["settings_public_profile_checkbox"] = user.is_public if user else True
+    st.session_state["is_public"] = st.session_state["settings_public_profile_checkbox"]
 
 
 def on_visibility_toggle():
@@ -52,7 +52,6 @@ def on_visibility_toggle():
 
 st.checkbox(
     "Public profile (allows discovery in similar taste matching)",
-    value=st.session_state["is_public"],
     key="settings_public_profile_checkbox",
     on_change=on_visibility_toggle,
 )
