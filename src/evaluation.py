@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from .config import DATA_DIR, ITEMS_CSV, REPORTS_DIR
 from .db import get_session, init_db, load_items
 from .models import Feedback, Item, Profile, Rating, Tag, User, UserTag
+from .collab_recommender import CollaborativeRecommender
 from .recommender import Recommender
 
 
@@ -237,7 +238,12 @@ class EvaluationSuite:
         holdout_ratio: float = 0.3,
     ) -> Dict[str, Dict[str, float]]:
         """Protocol 1 & 4: 70/30 Hold-out evaluation comparing PRISM vs Baselines."""
-        models = ["PRISM (TF-IDF Hybrid)", "Popularity Baseline", "Random Baseline"]
+        models = [
+            "PRISM (TF-IDF Hybrid)",
+            "PRISM ML Latent (SVD)",
+            "Popularity Baseline",
+            "Random Baseline",
+        ]
         metrics = {
             m: {
                 "precision": [],
@@ -250,29 +256,49 @@ class EvaluationSuite:
             for m in models
         }
 
+        # Partition each user first so SVD trains strictly on training ratings (zero test leakage)
+        user_splits = []
+        all_train_triples: List[Tuple[int, int, float]] = []
         for u in users_data:
-            ratings = u["ratings"]
-            desc_tags = u["desc_tags"]
-            dominant = u["dominant_domain"]
-
-            # Partition positive ratings (>= 4 stars)
+            ratings = list(u["ratings"])
             pos_ratings = [r for r in ratings if r[1] >= 4.0]
             neg_ratings = [r for r in ratings if r[1] < 4.0]
 
             if len(pos_ratings) < 3:
                 continue
 
-            # Randomly hold out 30% of positive ratings as test ground truth
             self.rng.shuffle(pos_ratings)
             split_idx = max(1, int(len(pos_ratings) * (1.0 - holdout_ratio)))
             train_pos = pos_ratings[:split_idx]
             test_pos = pos_ratings[split_idx:]
-            
+
             relevant_ids = {r[0] for r in test_pos}
             train_ratings = train_pos + neg_ratings
             train_item_ids = {r[0] for r in train_ratings}
 
-            # 1. PRISM
+            for iid, val in train_ratings:
+                all_train_triples.append((u["user_id"], iid, val))
+
+            user_splits.append({
+                "desc_tags": u["desc_tags"],
+                "dominant": u["dominant_domain"],
+                "train_ratings": train_ratings,
+                "train_item_ids": train_item_ids,
+                "relevant_ids": relevant_ids,
+            })
+
+        # Fit Collaborative Filtering model strictly on the 70% training fold
+        cf_model = CollaborativeRecommender(items_df=self.items_df, n_components=16, random_state=self.seed)
+        cf_model.fit_from_ratings(all_train_triples)
+
+        for split in user_splits:
+            train_ratings = split["train_ratings"]
+            train_item_ids = split["train_item_ids"]
+            relevant_ids = split["relevant_ids"]
+            desc_tags = split["desc_tags"]
+            dominant = split["dominant"]
+
+            # 1. PRISM (TF-IDF Hybrid)
             prism_res = self.rec.recommend_for_profile(
                 ratings=train_ratings,
                 desc_tags=desc_tags,
@@ -292,7 +318,25 @@ class EvaluationSuite:
             )
             metrics["PRISM (TF-IDF Hybrid)"]["all_recs"].update(prism_ids)
 
-            # 2. Popularity Baseline
+            # 2. PRISM ML Latent (SVD Collaborative Filtering)
+            cf_res = cf_model.recommend_for_ratings(
+                ratings=train_ratings,
+                k=k,
+                exclude_item_ids=train_item_ids,
+            )
+            cf_ids = [r["item_id"] for r in cf_res]
+            metrics["PRISM ML Latent (SVD)"]["precision"].append(precision_at_k(cf_ids, relevant_ids, k))
+            metrics["PRISM ML Latent (SVD)"]["recall"].append(recall_at_k(cf_ids, relevant_ids, k))
+            metrics["PRISM ML Latent (SVD)"]["ndcg"].append(ndcg_at_k(cf_ids, relevant_ids, k))
+            metrics["PRISM ML Latent (SVD)"]["diversity"].append(
+                intra_list_diversity(cf_ids, self.rec.item_matrix, self.rec.item_id_to_idx)
+            )
+            metrics["PRISM ML Latent (SVD)"]["dispersion"].append(
+                cross_domain_dispersion(cf_res, dominant)
+            )
+            metrics["PRISM ML Latent (SVD)"]["all_recs"].update(cf_ids)
+
+            # 3. Popularity Baseline
             pop_ids = self.pop_base.recommend(excluded_ids=train_item_ids, k=k)
             metrics["Popularity Baseline"]["precision"].append(precision_at_k(pop_ids, relevant_ids, k))
             metrics["Popularity Baseline"]["recall"].append(recall_at_k(pop_ids, relevant_ids, k))
@@ -302,7 +346,7 @@ class EvaluationSuite:
             )
             metrics["Popularity Baseline"]["all_recs"].update(pop_ids)
 
-            # 3. Random Baseline
+            # 4. Random Baseline
             rand_ids = self.random_base.recommend(excluded_ids=train_item_ids, k=k)
             metrics["Random Baseline"]["precision"].append(precision_at_k(rand_ids, relevant_ids, k))
             metrics["Random Baseline"]["recall"].append(recall_at_k(rand_ids, relevant_ids, k))
@@ -315,10 +359,10 @@ class EvaluationSuite:
         summary = {}
         for m in models:
             summary[m] = {
-                "Precision@10": float(np.mean(metrics[m]["precision"])),
-                "Recall@10": float(np.mean(metrics[m]["recall"])),
-                "NDCG@10": float(np.mean(metrics[m]["ndcg"])),
-                "Intra-List Diversity": float(np.mean(metrics[m]["diversity"])),
+                "Precision@10": float(np.mean(metrics[m]["precision"])) if metrics[m]["precision"] else 0.0,
+                "Recall@10": float(np.mean(metrics[m]["recall"])) if metrics[m]["recall"] else 0.0,
+                "NDCG@10": float(np.mean(metrics[m]["ndcg"])) if metrics[m]["ndcg"] else 0.0,
+                "Intra-List Diversity": float(np.mean(metrics[m]["diversity"])) if metrics[m]["diversity"] else 0.0,
                 "Catalog Coverage": catalog_coverage(metrics[m]["all_recs"], self.total_items),
                 "Cross-Domain Dispersion": float(np.mean(metrics[m]["dispersion"])) if metrics[m]["dispersion"] else 0.0,
             }
@@ -621,6 +665,7 @@ Comparison of the hybrid PRISM recommender (TF-IDF + Cosine Similarity) against 
 | Model / Approach | Precision@10 | Recall@10 | NDCG@10 | Intra-List Diversity | Catalog Coverage | Cross-Domain Dispersion |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **PRISM (TF-IDF Hybrid)** | **{holdout_res['PRISM (TF-IDF Hybrid)']['Precision@10']:.3f}** | **{holdout_res['PRISM (TF-IDF Hybrid)']['Recall@10']:.3f}** | **{holdout_res['PRISM (TF-IDF Hybrid)']['NDCG@10']:.3f}** | {holdout_res['PRISM (TF-IDF Hybrid)']['Intra-List Diversity']:.3f} | **{holdout_res['PRISM (TF-IDF Hybrid)']['Catalog Coverage']*100:.1f}%** | **{holdout_res['PRISM (TF-IDF Hybrid)']['Cross-Domain Dispersion']*100:.1f}%** |
+| **PRISM ML Latent (SVD)** | **{holdout_res['PRISM ML Latent (SVD)']['Precision@10']:.3f}** | **{holdout_res['PRISM ML Latent (SVD)']['Recall@10']:.3f}** | **{holdout_res['PRISM ML Latent (SVD)']['NDCG@10']:.3f}** | {holdout_res['PRISM ML Latent (SVD)']['Intra-List Diversity']:.3f} | {holdout_res['PRISM ML Latent (SVD)']['Catalog Coverage']*100:.1f}% | {holdout_res['PRISM ML Latent (SVD)']['Cross-Domain Dispersion']*100:.1f}% |
 | Popularity Baseline | {holdout_res['Popularity Baseline']['Precision@10']:.3f} | {holdout_res['Popularity Baseline']['Recall@10']:.3f} | {holdout_res['Popularity Baseline']['NDCG@10']:.3f} | {holdout_res['Popularity Baseline']['Intra-List Diversity']:.3f} | {holdout_res['Popularity Baseline']['Catalog Coverage']*100:.1f}% | N/A |
 | Random Baseline | {holdout_res['Random Baseline']['Precision@10']:.3f} | {holdout_res['Random Baseline']['Recall@10']:.3f} | {holdout_res['Random Baseline']['NDCG@10']:.3f} | {holdout_res['Random Baseline']['Intra-List Diversity']:.3f} | {holdout_res['Random Baseline']['Catalog Coverage']*100:.1f}% | N/A |
 

@@ -5,6 +5,12 @@ Hold-out (70/30 split),PRISM (TF-IDF Hybrid),NDCG@10,0.068
 Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Intra-List Diversity,0.1979
 Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Catalog Coverage,0.1083
 Hold-out (70/30 split),PRISM (TF-IDF Hybrid),Cross-Domain Dispersion,0.4723
+Hold-out (70/30 split),PRISM ML Latent (SVD),Precision@10,0.0766
+Hold-out (70/30 split),PRISM ML Latent (SVD),Recall@10,0.1349
+Hold-out (70/30 split),PRISM ML Latent (SVD),NDCG@10,0.1138
+Hold-out (70/30 split),PRISM ML Latent (SVD),Intra-List Diversity,0.7401
+Hold-out (70/30 split),PRISM ML Latent (SVD),Catalog Coverage,0.0723
+Hold-out (70/30 split),PRISM ML Latent (SVD),Cross-Domain Dispersion,0.6085
 Hold-out (70/30 split),Popularity Baseline,Precision@10,0.017
 Hold-out (70/30 split),Popularity Baseline,Recall@10,0.0274
 Hold-out (70/30 split),Popularity Baseline,NDCG@10,0.0183

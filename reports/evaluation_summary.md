@@ -13,6 +13,7 @@ Comparison of the hybrid PRISM recommender (TF-IDF + Cosine Similarity) against 
 | Model / Approach | Precision@10 | Recall@10 | NDCG@10 | Intra-List Diversity | Catalog Coverage | Cross-Domain Dispersion |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **PRISM (TF-IDF Hybrid)** | **0.038** | **0.066** | **0.068** | 0.198 | **10.8%** | **47.2%** |
+| **PRISM ML Latent (SVD)** | **0.077** | **0.135** | **0.114** | 0.740 | 7.2% | 60.9% |
 | Popularity Baseline | 0.017 | 0.027 | 0.018 | 0.582 | 0.5% | N/A |
 | Random Baseline | 0.000 | 0.000 | 0.000 | 0.895 | 14.6% | N/A |
 

@@ -32,3 +32,11 @@ def test_app_authenticated_session():
     at_welcome.session_state["show_welcome"] = True
     at_welcome.run()
     assert not at_welcome.exception, [e.message for e in at_welcome.exception]
+
+    # Simulate authenticated user switching to SVD Collaborative Filtering mode
+    at_svd = AppTest.from_file(str(app_path), default_timeout=60)
+    at_svd.session_state["user_id"] = 2
+    at_svd.session_state["username"] = "alex_scifi"
+    at_svd.session_state["reco_engine_mode"] = "svd"
+    at_svd.run()
+    assert not at_svd.exception, [e.message for e in at_svd.exception]

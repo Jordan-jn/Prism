@@ -18,6 +18,7 @@ load_dotenv(ROOT_DIR / ".env")
 # App settings
 MAX_DESC_CHARS: int = 500
 MODEL_VERSION: str = "tfidf-v1"
+CF_MODEL_VERSION: str = "svd-cf-v1"
 ENABLE_COMMUNITY: bool = os.getenv("ENABLE_COMMUNITY", "false").lower() in ("true", "1", "yes")
 
 # Database URL

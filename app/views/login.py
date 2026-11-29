@@ -4,7 +4,7 @@ from src.auth import authenticate, register_user
 from src.db import get_session
 
 st.title("PRISM · Sign In")
-st.caption("A multi-domain recommendation system connecting Games, Movies, and Music through a unified 48-tag semantic vocabulary.")
+st.caption("Connect games, movies, and music in one cross-domain taste profile.")
 
 tab_login, tab_signup = st.tabs(["Sign In", "Create Account"])
 
