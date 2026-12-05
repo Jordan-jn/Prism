@@ -10,7 +10,7 @@ if str(ROOT_DIR) not in sys.path:
 
 import streamlit as st
 
-from src.auth import ensure_admin_user, is_admin_user
+from src.auth import ensure_admin_user, is_admin_user, sign_session_token, verify_session_token
 from src.db import get_session, init_db, load_items
 from src.models import User
 
@@ -32,25 +32,31 @@ def setup_database() -> bool:
 
 setup_database()
 
-# ── Session & Dark Mode Persistence (survives browser refresh) ───────────────
+# ── Session & Dark Mode Persistence (survives browser refresh via signed token) ─
 if "user_id" not in st.session_state:
-    cached_username = st.query_params.get("u")
-    if cached_username:
+    raw_token = st.query_params.get("s")
+    verified_username = verify_session_token(raw_token) if raw_token else None
+    if verified_username:
         with get_session() as sess:
-            cached_user = sess.query(User).filter(User.username == cached_username).first()
+            cached_user = sess.query(User).filter(User.username == verified_username).first()
             if cached_user:
                 st.session_state["user_id"] = cached_user.id
                 st.session_state["username"] = cached_user.username
                 st.session_state["is_public"] = cached_user.is_public
+                st.session_state["session_token"] = raw_token
             else:
-                try:
-                    st.query_params.clear()
-                except Exception:
-                    pass
+                st.query_params.pop("s", None)
+    else:
+        st.query_params.pop("s", None)
+    st.query_params.pop("u", None)
 
-# Keep persistent query parameters while logged in
+# Keep persistent signed session query parameter while logged in
 if "username" in st.session_state:
-    st.query_params["u"] = st.session_state["username"]
+    if not st.session_state.get("session_token"):
+        st.session_state["session_token"] = sign_session_token(st.session_state["username"])
+    st.query_params["s"] = st.session_state["session_token"]
+    if "u" in st.query_params:
+        st.query_params.pop("u", None)
 
 if "dark_mode" not in st.session_state:
     st.session_state["dark_mode"] = st.query_params.get("dark") == "1"

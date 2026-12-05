@@ -4,12 +4,15 @@ from streamlit.testing.v1 import AppTest
 
 
 def test_app_login_gate():
-    """Verify that an unauthenticated user only sees the login gate."""
+    """Verify that an unauthenticated user only sees the login gate and cannot spoof ?u=admin."""
     app_path = Path(__file__).parent.parent / "app" / "main.py"
     at = AppTest.from_file(str(app_path), default_timeout=60)
+    at.query_params["u"] = "admin"
+    at.query_params["s"] = "admin.9999999999.forgedsignature"
     at.run()
     
     assert not at.exception, [e.message for e in at.exception]
+    assert "user_id" not in at.session_state
     # Should display Sign In page by default
     assert "Sign In" in at.title[0].value or "PRISM" in at.title[0].value
 

@@ -5,6 +5,7 @@ __pycache__/
 *.db
 *.sqlite3
 data/raw/
+data/.session_secret
 uploads/
 backups/
 *.log

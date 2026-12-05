@@ -5,11 +5,13 @@ from typing import List, Optional, Tuple
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from .config import MAX_DESC_CHARS
+from .config import MAX_CUSTOM_ITEMS_PER_USER, MAX_CUSTOM_TITLE_CHARS, MAX_DESC_CHARS
 from .models import Item, ItemTag, Profile, Rating, Tag, User, UserTag
 from .tag_extraction import extract_tags
 from .tags import validate_tags
 import time
+
+VALID_DOMAINS = {"game", "movie", "music"}
 
 
 def add_custom_item(
@@ -26,22 +28,44 @@ def add_custom_item(
     
     Attaches verified tags from the shared vocabulary and records the user's rating.
     """
+    clean_domain = (domain or "").strip().lower()
+    if clean_domain not in VALID_DOMAINS:
+        raise ValueError("Invalid domain. Must be game, movie, or music.")
+
     clean_title = (title or "").strip()
     if not clean_title:
         raise ValueError("Item title cannot be empty.")
+    if len(clean_title) > MAX_CUSTOM_TITLE_CHARS:
+        raise ValueError(f"Item title must be at most {MAX_CUSTOM_TITLE_CHARS} characters.")
+
+    clean_creator = (creator or "").strip()
+    if len(clean_creator) > MAX_CUSTOM_TITLE_CHARS:
+        raise ValueError(f"Creator name must be at most {MAX_CUSTOM_TITLE_CHARS} characters.")
+
+    if year is not None and not (1900 <= int(year) <= 2030):
+        raise ValueError("Release year must be between 1900 and 2030.")
+
     if not (1 <= rating <= 5):
         raise ValueError("Rating value must be between 1 and 5.")
+
+    existing_custom_count = (
+        session.query(Item)
+        .filter(Item.source_id.like(f"custom_{user_id}_%"))
+        .count()
+    )
+    if existing_custom_count >= MAX_CUSTOM_ITEMS_PER_USER:
+        raise ValueError(f"Custom item limit reached ({MAX_CUSTOM_ITEMS_PER_USER} items per account).")
 
     valid_tags = validate_tags(tags)
     if not valid_tags:
         raise ValueError("Please select at least one valid tag for this item.")
 
     item = Item(
-        domain=domain.lower(),
+        domain=clean_domain,
         title=clean_title,
-        creator=(creator or "").strip(),
+        creator=clean_creator,
         year=year,
-        description=f"User-added {domain}: {clean_title}",
+        description=f"User-added {clean_domain}: {clean_title}",
         popularity=5.0,
         source_id=f"custom_{user_id}_{int(time.time())}",
     )

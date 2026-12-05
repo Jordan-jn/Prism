@@ -1,5 +1,6 @@
 """Admin Control Center: System counts, user monitoring, and catalog CMS."""
 from datetime import datetime
+import html
 from pathlib import Path
 from typing import List, Optional
 
@@ -8,10 +9,18 @@ import streamlit as st
 from sqlalchemy import func
 
 from src.auth import delete_account, is_admin_user
-from src.config import ITEMS_CSV
+from src.config import ITEMS_CSV, MAX_CUSTOM_TITLE_CHARS
 from src.db import get_session
 from src.models import Feedback, Item, ItemTag, Profile, Rating, Tag, User, UserTag
-from src.tags import VOCAB
+from src.tags import VOCAB, validate_tags
+
+
+def _sanitize_csv_cell(val: str) -> str:
+    """Prevent Excel/spreadsheet CSV formula injection on exported strings."""
+    s = (val or "").strip()
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
 
 # ── 1. Access Control Gate ───────────────────────────────────────────────────
 current_user = st.session_state.get("username", "")
@@ -121,14 +130,15 @@ with tab_users:
             is_admin = is_admin_user(uname)
             role_badge = '<span class="badge role-admin">Admin</span>' if is_admin else '<span class="badge role-member">Member</span>'
             pub_badge = '<span class="badge pub-public">Public</span>' if is_pub else '<span class="badge pub-private">Private</span>'
+            safe_uname = html.escape(str(uname))
             table_rows.append(
                 f"<tr>"
-                f"<td class='col-id'>{uid}</td>"
-                f"<td class='col-user'><strong>{uname}</strong></td>"
+                f"<td class='col-id'>{int(uid)}</td>"
+                f"<td class='col-user'><strong>{safe_uname}</strong></td>"
                 f"<td class='col-role'>{role_badge}</td>"
-                f"<td class='col-rated'>{r_cnt}</td>"
+                f"<td class='col-rated'>{int(r_cnt)}</td>"
                 f"<td class='col-pub'>{pub_badge}</td>"
-                f"<td class='col-date'>{date_str}</td>"
+                f"<td class='col-date'>{html.escape(date_str)}</td>"
                 f"</tr>"
             )
 
@@ -173,16 +183,24 @@ with tab_users:
             with col_btn:
                 btn_delete = st.button("Delete Account", type="primary", use_container_width=True)
 
+            confirm_admin_del = st.checkbox(
+                "Confirm permanent deletion of the selected account",
+                key="admin_confirm_delete",
+            )
+
             if btn_delete and target_uid:
-                target_name = user_options[target_uid].split()[0]
-                with get_session() as sess:
-                    success = delete_account(sess, target_uid)
-                if success:
-                    st.toast(f"Deleted user '{target_name}'", icon=":material/check:")
-                    st.success(f"User '{target_name}' (ID: {target_uid}) was deleted.")
-                    st.rerun()
+                if not confirm_admin_del:
+                    st.warning("Please tick the confirmation checkbox before deleting a user.")
                 else:
-                    st.error("Failed to delete user account.")
+                    target_name = user_options[target_uid].split()[0]
+                    with get_session() as sess:
+                        success = delete_account(sess, target_uid)
+                    if success:
+                        st.toast(f"Deleted user '{target_name}'", icon=":material/check:")
+                        st.success(f"User '{target_name}' (ID: {target_uid}) was deleted.")
+                        st.rerun()
+                    else:
+                        st.error("Failed to delete user account.")
         else:
             st.info("No non-admin users available to delete.")
     else:
@@ -199,8 +217,8 @@ with tab_catalog:
             in_domain = st.selectbox("Domain", options=["game", "movie", "music"], format_func=lambda d: {"game": "Game", "movie": "Movie", "music": "Music"}[d])
             in_year = st.number_input("Release Year", min_value=1950, max_value=2030, value=2024, step=1)
         with f_col2:
-            in_title = st.text_input("Title *", placeholder="e.g. Interstellar, Elden Ring, Random Access Memories")
-            in_creator = st.text_input("Creator / Studio / Artist", placeholder="e.g. Christopher Nolan, FromSoftware, Daft Punk")
+            in_title = st.text_input("Title *", max_chars=MAX_CUSTOM_TITLE_CHARS, placeholder="e.g. Interstellar, Elden Ring, Random Access Memories")
+            in_creator = st.text_input("Creator / Studio / Artist", max_chars=MAX_CUSTOM_TITLE_CHARS, placeholder="e.g. Christopher Nolan, FromSoftware, Daft Punk")
 
         in_desc = st.text_area("Description", placeholder="Short summary or style notes…", max_chars=500)
         in_tags = st.multiselect(
@@ -213,10 +231,11 @@ with tab_catalog:
         submitted = st.form_submit_button("Add to Catalog", use_container_width=True)
 
         if submitted:
+            valid_admin_tags = validate_tags(in_tags)
             if not in_title.strip():
                 st.error("Title cannot be empty.")
-            elif len(in_tags) < 2:
-                st.error("Please assign at least 2 tags from the controlled vocabulary.")
+            elif len(valid_admin_tags) < 2:
+                st.error("Please assign at least 2 valid tags from the controlled vocabulary.")
             else:
                 with get_session() as sess:
                     new_item = Item(
@@ -231,7 +250,7 @@ with tab_catalog:
                     sess.add(new_item)
                     sess.flush()
 
-                    for t_name in in_tags:
+                    for t_name in valid_admin_tags:
                         tag_obj = sess.query(Tag).filter(Tag.name == t_name).first()
                         if not tag_obj:
                             tag_obj = Tag(name=t_name)
@@ -248,11 +267,11 @@ with tab_catalog:
                     new_row = pd.DataFrame([{
                         "item_id": new_id,
                         "domain": in_domain,
-                        "title": in_title.strip(),
-                        "creator": in_creator.strip(),
+                        "title": _sanitize_csv_cell(in_title),
+                        "creator": _sanitize_csv_cell(in_creator),
                         "year": int(in_year) if in_year else "",
-                        "description": in_desc.strip(),
-                        "tags": " ".join(in_tags),
+                        "description": _sanitize_csv_cell(in_desc),
+                        "tags": " ".join(valid_admin_tags),
                         "popularity": 50.0,
                     }])
                     new_row.to_csv(csv_path, mode="a", header=False, index=False)

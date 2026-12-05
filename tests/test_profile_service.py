@@ -119,3 +119,16 @@ def test_onboarding_batch_ratings(session):
     assert len(list_ratings(session, user.id)) == 9
 
 
+def test_custom_item_input_validation(session):
+    user = register_user(session, "validator_u", "password123")
+
+    with pytest.raises(ValueError, match="Invalid domain"):
+        add_custom_item(session, user.id, "podcast", "My Show", "Host", ["dark"], 5)
+
+    with pytest.raises(ValueError, match="at most"):
+        add_custom_item(session, user.id, "game", "A" * 151, "Studio", ["dark"], 5)
+
+    with pytest.raises(ValueError, match="Release year"):
+        add_custom_item(session, user.id, "movie", "Future Film", "Director", ["sci-fi"], 5, year=3000)
+
+

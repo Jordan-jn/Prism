@@ -1,4 +1,5 @@
 """Profile & Library View — Clean, modern, unslopified interface."""
+import html
 import random
 from urllib.parse import quote_plus
 import streamlit as st
@@ -297,7 +298,7 @@ with col_explore:
                 st.caption(f"{dom_singular}{yr}{cr}")
 
                 if active_item["tags"]:
-                    t_html = " ".join([f"<code>{t}</code>" for t in active_item["tags"][:5]])
+                    t_html = " ".join([f"<code>{html.escape(str(t))}</code>" for t in active_item["tags"][:5]])
                     st.markdown(t_html, unsafe_allow_html=True)
 
                 if active_item["description"]:
@@ -306,7 +307,7 @@ with col_explore:
                         desc_txt += "…"
                     st.markdown(
                         f"<p style='font-size:0.85rem; line-height:1.45; color:{TEXT_MUTED}; margin:8px 0;'>"
-                        f"{desc_txt}</p>",
+                        f"{html.escape(desc_txt)}</p>",
                         unsafe_allow_html=True,
                     )
 
@@ -363,8 +364,8 @@ with col_explore:
     # ── Custom Item Form ──
     with st.expander(f"Add custom {dom_singular.lower()} not in catalog", expanded=False):
         with st.form(key=f"form_custom_{dom_code}"):
-            c_title = st.text_input("Title *", key=f"c_title_{dom_code}").strip()
-            c_creator = st.text_input(dom_creator_label, key=f"c_creator_{dom_code}").strip()
+            c_title = st.text_input("Title *", max_chars=150, key=f"c_title_{dom_code}").strip()
+            c_creator = st.text_input(dom_creator_label, max_chars=150, key=f"c_creator_{dom_code}").strip()
             c_year = st.number_input("Year", min_value=1900, max_value=2030, value=2022, step=1, key=f"c_year_{dom_code}")
             c_tags = st.multiselect("Tags (pick 2-5):", sorted(VOCAB), key=f"c_tags_{dom_code}")
             c_rating = st.slider("Rating", 1, 5, 5, key=f"c_rate_{dom_code}")

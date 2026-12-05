@@ -1,4 +1,5 @@
 """Discover View — PRISM Editorial Design System (Fraunces & Inter Tight)."""
+import html
 from urllib.parse import quote_plus
 import streamlit as st
 from sqlalchemy import func
@@ -7,7 +8,7 @@ from src.collab_recommender import CollaborativeRecommender
 from src.config import CF_MODEL_VERSION, MODEL_VERSION
 from src.db import get_session
 from src.feedback import record_feedback
-from src.models import Rating
+from src.models import Item, Rating
 from src.profile_service import add_rating
 from src.recommender import Recommender
 
@@ -85,7 +86,7 @@ def get_cached_recommender() -> Recommender:
 
 
 @st.cache_resource
-def get_cached_collab_recommender(ratings_signature: tuple[int, int]) -> CollaborativeRecommender:
+def get_cached_collab_recommender(ratings_signature: tuple[int, int, str, int]) -> CollaborativeRecommender:
     with get_session() as s:
         model = CollaborativeRecommender(n_components=16)
         model.fit(s)
@@ -98,11 +99,13 @@ collab_diag = None
 
 with get_session() as sess:
     if engine_mode == "svd":
-        r_count, r_sum = sess.query(
+        r_count, r_sum, r_max_ts = sess.query(
             func.count(Rating.user_id),
             func.coalesce(func.sum(Rating.value), 0),
+            func.max(Rating.created_at),
         ).one()
-        ratings_sig = (int(r_count or 0), int(r_sum or 0))
+        item_count = sess.query(func.count(Item.id)).scalar() or 0
+        ratings_sig = (int(r_count or 0), int(r_sum or 0), str(r_max_ts or ""), int(item_count))
         collab = get_cached_collab_recommender(ratings_sig)
         collab_diag = collab.get_user_diagnostic(sess, user_id)
 
@@ -235,15 +238,16 @@ with col_feed:
             dom_upper = item["domain"].upper()
             year_part = f" · {item['year']}" if item.get("year") else ""
             creator_part = f" · {item['creator']}" if item.get("creator") else ""
-            meta_str = f"{dom_upper}{year_part}{creator_part}"
+            meta_str = html.escape(f"{dom_upper}{year_part}{creator_part}")
+            safe_title = html.escape(str(item["title"]))
 
             # Genres line
             all_tags = item.get("all_tags", [])
-            genres_str = " · ".join(t.capitalize() for t in all_tags[:4]) if all_tags else dom_upper
+            genres_str = html.escape(" · ".join(t.capitalize() for t in all_tags[:4]) if all_tags else dom_upper)
 
             # Matches explanation line (Tag Match vs SVD Collaborative ML)
             if engine_mode == "svd":
-                crowd_cnt = item.get("crowd_ratings", 0)
+                crowd_cnt = int(item.get("crowd_ratings", 0))
                 rating_word = "rating" if crowd_cnt == 1 else "ratings"
                 why_html = (
                     f'<div class="rec-why">'
@@ -253,13 +257,15 @@ with col_feed:
             else:
                 shared_tags = item.get("shared_tags", [])
                 if shared_tags:
-                    bold_tags = ", ".join(f"<b>{t}</b>" for t in shared_tags)
+                    bold_tags = ", ".join(f"<b>{html.escape(str(t))}</b>" for t in shared_tags)
                     why_html = f'<div class="rec-why">Shared tags: {bold_tags}</div>'
                 else:
                     why_html = '<div class="rec-why">Matches your profile</div>'
 
             # External platform link
             site_name, site_url = external_url(item["domain"], item["title"], item.get("creator", ""))
+            safe_site_name = html.escape(site_name)
+            safe_site_url = html.escape(site_url, quote=True)
 
             # Single Recommendation Card Container
             with st.container(key=f"card_{engine_mode}_{item['item_id']}_{idx}"):
@@ -268,7 +274,7 @@ with col_feed:
                 <div class="rec-top">
                     <div>
                         <div class="rec-meta">{icon_svg}{meta_str}</div>
-                        <h3 class="rec-title">{item['title']}</h3>
+                        <h3 class="rec-title">{safe_title}</h3>
                         <div class="rec-genres">{genres_str}</div>
                         {why_html}
                     </div>
@@ -347,7 +353,7 @@ with col_feed:
                     with c_link:
                         st.markdown(
                             f'<div class="rec-link-col">'
-                            f'<a class="rec-link" href="{site_url}" target="_blank" rel="noopener noreferrer">{site_name} ↗</a>'
+                            f'<a class="rec-link" href="{safe_site_url}" target="_blank" rel="noopener noreferrer">{safe_site_name} ↗</a>'
                             f'</div>',
                             unsafe_allow_html=True,
                         )
@@ -394,11 +400,12 @@ with col_side:
                     if common_cnt > 0
                     else "Similar rating pattern"
                 )
+                safe_uname = html.escape(str(u["username"]))
                 st.markdown(
                     f"""
                     <div class="twin-row">
                         <div class="twin-header">
-                            <span class="twin-name">{u['username']}</span>
+                            <span class="twin-name">{safe_uname}</span>
                             <span class="twin-pct">{sim_pct}% overlap</span>
                         </div>
                         <div class="twin-bar-bg">
@@ -417,7 +424,7 @@ with col_side:
 
         st.markdown(f'<div class="taste-section-title">Your taste ({len(user_tags)})</div>', unsafe_allow_html=True)
         if user_tags:
-            chips_html = "".join([f'<span class="taste-chip">{t}</span>' for t in user_tags])
+            chips_html = "".join([f'<span class="taste-chip">{html.escape(str(t))}</span>' for t in user_tags])
             st.markdown(f'<div class="taste-chips-container">{chips_html}</div>', unsafe_allow_html=True)
         else:
             st.caption("No tags yet. Build your profile in My Profile.")
@@ -431,12 +438,13 @@ with col_side:
         else:
             for u in sim_users:
                 sim_pct = int(u["similarity"] * 100)
-                shared_tags_str = ", ".join(u["shared_tags"]) if u.get("shared_tags") else "Shared profile vibes"
+                shared_tags_str = html.escape(", ".join(u["shared_tags"]) if u.get("shared_tags") else "Shared profile vibes")
+                safe_uname = html.escape(str(u["username"]))
                 st.markdown(
                     f"""
                     <div class="twin-row">
                         <div class="twin-header">
-                            <span class="twin-name">{u['username']}</span>
+                            <span class="twin-name">{safe_uname}</span>
                             <span class="twin-pct">{sim_pct}% overlap</span>
                         </div>
                         <div class="twin-bar-bg">
