@@ -1,0 +1,387 @@
+% ============================================================
+%  PRISM - Final Project Report (Software Engineering & Data Science)
+%  Compile with pdfLaTeX (Overleaf default compiler).
+%  Place existing UML PNGs + new UI/Git screenshots in images/.
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}\IfFileExists{microtype.sty}{\usepackage{microtype}}{}}{}
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=accent]{hyperref}
+
+% ---------- Colours ----------
+\definecolor{accent}{HTML}{1B4332}
+\definecolor{soft}{HTML}{E6F0EC}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{quiet}{HTML}{6B7280}
+\definecolor{warnbg}{HTML}{FFF8E7}
+\definecolor{warnborder}{HTML}{D97706}
+
+% ---------- Headings ----------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}[{\color{accent}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{quiet}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{quiet}PRISM -- Final Project Report}
+\fancyhead[R]{\small\color{quiet}Cross-Domain Recommendation System}
+\fancyfoot[C]{\small\color{quiet}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Paragraphs and lists ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.22}
+
+% ---------- Callout box ----------
+\newtcolorbox{note}[1][]{colback=soft!55,colframe=accent,boxrule=0.6pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+
+% ---------- Safe figure macro (renders image if present, clean placeholder if missing) ----------
+\newcommand{\fig}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{images/#1}{%
+      \includegraphics[width=\linewidth,height=#3\textheight,keepaspectratio]{images/#1}%
+    }{%
+      \begin{tcolorbox}[colback=warnbg,colframe=warnborder,boxrule=0.8pt,arc=3pt,width=0.9\linewidth]
+        \centering\small
+        \textbf{[Screenshot Missing]}\\[2pt]
+        Save your screenshot as \texttt{docs/en/images/#1} and recompile.
+      \end{tcolorbox}
+    }
+    \caption{#2}
+  \end{figure}}
+
+\begin{document}
+
+% ============================================================
+%  TITLE PAGE
+% ============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2.0cm}
+  {\color{accent}\rule{\linewidth}{2.5pt}}\\[1.2cm]
+  {\fontsize{34}{40}\selectfont\bfseries PRISM\par}
+  \vspace{0.3cm}
+  {\LARGE A Cross-Domain Recommendation System\\[0.15cm] for Games, Movies, and Music\par}
+  \vspace{0.7cm}
+  {\large Final Engineering \& Data Science Report\par}
+  \vspace{1.0cm}
+  {\color{accent}\rule{\linewidth}{2.5pt}}\\[2.0cm]
+  \begin{tabular}{r@{\hspace{1.2em}}l}
+    \textbf{Author} & Salim Soltani \\
+    \textbf{Supervisor} & [Supervisor's Name] \\
+    \textbf{Institution} & Higher Institute of Computer Science of Ariana (ISI Ariana) \\
+    \textbf{Repository} & \url{https://github.com/Jordan-jn/Prism} \\
+    \textbf{Date} & December 2026 \\
+  \end{tabular}
+  \vfill
+  {\small\color{quiet} Keywords: Cross-Domain Recommender System, TF-IDF, TruncatedSVD, CRISP-DM, Streamlit, SQLAlchemy, Argon2id, pytest\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction and Problem Statement}
+% ============================================================
+
+\subsection{The Isolated Silos Problem}
+Modern entertainment platforms operate as closed silos: \textbf{Steam} learns preferences solely from video games, \textbf{Netflix} exclusively from films, and \textbf{Spotify} strictly from audio streams. Preference signals never travel across media boundaries, forcing users to build disconnected taste profiles from scratch on each service. Yet human taste is naturally cross-domain: a user drawn to dark, atmospheric, story-rich sci-fi video games frequently enjoys the exact same mood in cinema and electronic soundtracks.
+
+\subsection{Project Objectives}
+\textbf{PRISM} unifies games, movies, and music under a single taste profile using two complementary recommendation engines:
+\begin{itemize}
+  \item \textbf{Semantic Content Bridge (TF-IDF + Cosine Similarity):} Maps all 3,001 items across three disparate catalogs into a single controlled vocabulary of \textbf{48 shared tags}, solving Day-1 cold start and providing tag-level explanations.
+  \item \textbf{Latent Collaborative Filtering (TruncatedSVD):} Factorizes the centered user--item rating matrix into 16 latent dimensions without reading any tags, uncovering deeper cross-domain patterns.
+  \item \textbf{Software Engineering Rigor:} Implements full UML modeling, relational SQLite persistence via SQLAlchemy, defense-in-depth security (Argon2id, HMAC-SHA256 tokens, anti-XSS/SQLi), 43 automated \texttt{pytest} tests, and GitHub Actions CI.
+\end{itemize}
+
+\subsection{Scope and Requirement Coverage}
+All \textbf{23 Priority-1 and Priority-2 functional requirements} (\texttt{F1--F19}, \texttt{F22--F23}, \texttt{F26--F28}) and all \textbf{8 non-functional requirements} from the specification are fully implemented and verified. In addition, two Priority-3 features originally planned as optional extensions were delivered in the final build:
+\begin{itemize}
+  \item \textbf{F10b (LLM Tag Extraction):} Optional Gemini API tag extraction with automatic deterministic offline fallback.
+  \item \textbf{F25 (Collaborative Filtering):} Full \texttt{TruncatedSVD} recommendation engine with a live UI engine toggle.
+\end{itemize}
+
+% ============================================================
+\section{Methodology, Organisation and Planning}
+% ============================================================
+
+\subsection{Choice of Methodology: CRISP-DM}
+The project follows \textbf{CRISP-DM} (\emph{Cross-Industry Standard Process for Data Mining}), chosen for three reasons:
+\begin{enumerate}
+  \item \textbf{Standard, iterative, and business-oriented:} Unlike pure KDD (which starts at data selection and stops at evaluation), CRISP-DM begins with \emph{Business Understanding} (problem framing, requirements, UML modeling) and ends in full \emph{Deployment}.
+  \item \textbf{Iterative feedback loops:} Offline evaluation gaps (such as cross-domain music sparsity under TF-IDF) drove direct iterations back into tag design and the addition of \texttt{TruncatedSVD}.
+  \item \textbf{Adapted to a solo engineering project:} Unlike Scrum, which assumes multi-role sprint ceremonies, CRISP-DM structures technical data science and software engineering milestones cleanly for an individual developer.
+\end{enumerate}
+
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{4.0cm}p{4.0cm}X@{}}
+\toprule
+\textbf{CRISP-DM Phase} & \textbf{Project Step} & \textbf{Delivered Artefacts} \\
+\midrule
+Business Understanding & Scoping \& UML design & Requirements specification, 4 UML diagrams, 8-table schema \\
+Data Understanding & Dataset exploration & Inspection of Steam, TMDB 5000, and Spotify Kaggle datasets \\
+Data Preparation & ETL \& feature rules & \texttt{src/tags.py} (48 tags), \texttt{src/data\_prep.py}, \texttt{items.csv} (3,001 rows) \\
+Modelling & RecSys \& NLP models & TF-IDF cosine engine, \texttt{TruncatedSVD} (16 factors), \texttt{OneVsRest} tag classifier \\
+Evaluation & Offline benchmark \& QA & 5 evaluation protocols (\texttt{seed=42}), 43 automated \texttt{pytest} tests \\
+Deployment & Packaging \& CI & GitHub repository, GitHub Actions CI (\texttt{tests.yml}), Streamlit app \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Project Schedule}
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.0cm}X p{3.8cm}@{}}
+\toprule
+\textbf{Dates (2026)} & \textbf{Milestone Achieved} & \textbf{CRISP-DM Phase} \\
+\midrule
+Nov 18 & Requirements specification, UML diagrams, and UI mockups & Business Understanding \\
+Nov 19--20 & Dataset ETL pipeline (\texttt{items.csv}), 8-table SQLite ORM, Streamlit MVP & Data \& Modelling \\
+Nov 21--24 & Deterministic NLP + Gemini fallback, \texttt{F22} tag classifier, offline evaluation suite & Modelling \& Evaluation \\
+Nov 27--29 & \texttt{TruncatedSVD} engine (\texttt{F25}), Admin Dashboard (\texttt{F27/F28}), F8 onboarding slider & Modelling \\
+Dec 05--07 & Security hardening (HMAC tokens, lockout, XSS/CSV escaping), 43/43 tests, slides & Evaluation \& Deployment \\
+Dec 08 & In-class validation, presentation defense, and final report & Deployment \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Software Architecture and UML Design}
+% ============================================================
+
+\subsection{Technology Stack}
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.5cm}p{4.5cm}X@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Responsibility in PRISM} \\
+\midrule
+Frontend UI & Streamlit (\texttt{st.navigation}) & Multi-page web UI, Light/Dark CSS theming, \texttt{@st.cache\_resource} \\
+Database \& ORM & SQLite + SQLAlchemy 2.x & 8 relational tables, parameterized SQL, foreign-key cascade delete \\
+Data \& Math & pandas, NumPy & Kaggle CSV ETL, weighted profile vectors, matrix operations \\
+Machine Learning & scikit-learn & \texttt{TfidfVectorizer}, \texttt{cosine\_similarity}, \texttt{TruncatedSVD}, \texttt{LogisticRegression} \\
+Security & \texttt{argon2-cffi}, \texttt{hmac}, \texttt{html} & Password hashing, signed \texttt{?s=} tokens, anti-XSS escaping \\
+Testing \& CI & \texttt{pytest}, GitHub Actions & 43 automated tests across Python 3.10--3.12 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Use Case Diagrams}
+The global use case diagram defines three actors: \textbf{User}, \textbf{Administrator} (extending User with catalog and member supervision), and the optional \textbf{LLM service}. Writing a taste description uses \texttt{<<include>>} for deterministic rule-based tag extraction, while external LLM extraction is an \texttt{<<extend>>} relation.
+
+\fig{Global Use Case Diagram.png}{Global Use Case Diagram}{0.42}
+
+\fig{Detailed Use Case Diagram.png}{Detailed Use Case Diagram: View Recommendations}{0.38}
+
+\subsection{Class Diagram and Relational Schema}
+Entity classes (\texttt{User}, \texttt{Profile}, \texttt{Item}, \texttt{Tag}, \texttt{Rating}, \texttt{Feedback}) map directly to SQLAlchemy ORM models, while service modules (\texttt{Recommender}, \texttt{CollaborativeRecommender}, \texttt{TagExtractor}) decouple business logic from Streamlit views.
+
+\fig{class diagram.png}{Class Diagram}{0.52}
+
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}p{6.6cm}X@{}}
+\toprule
+\textbf{Table} & \textbf{Key Columns} & \textbf{Integrity \& Constraints} \\
+\midrule
+\texttt{users} & \texttt{id}, \texttt{username}, \texttt{password\_hash}, \texttt{email}, \texttt{is\_public}, \texttt{is\_demo}, \texttt{created\_at} & Unique \texttt{username}; Argon2id hash \\
+\texttt{profiles} & \texttt{user\_id}, \texttt{description}, \texttt{updated\_at} & PK/FK \texttt{user\_id} (\texttt{ON DELETE CASCADE}) \\
+\texttt{items} & \texttt{id}, \texttt{domain}, \texttt{title}, \texttt{creator}, \texttt{year}, \texttt{description}, \texttt{popularity}, \texttt{source\_id} & 3,001 items (\texttt{game}, \texttt{movie}, \texttt{music}) \\
+\texttt{tags} & \texttt{id}, \texttt{name} & 48 canonical tags; unique \texttt{name} \\
+\texttt{item\_tags} & \texttt{item\_id}, \texttt{tag\_id}, \texttt{weight}, \texttt{source} & Composite PK; foreign keys with cascade \\
+\texttt{user\_tags} & \texttt{user\_id}, \texttt{tag\_id}, \texttt{weight}, \texttt{source} & Composite PK; tracks manual/NLP/LLM tags \\
+\texttt{ratings} & \texttt{user\_id}, \texttt{item\_id}, \texttt{value}, \texttt{created\_at} & Composite PK; \texttt{CHECK (value BETWEEN 1 AND 5)} \\
+\texttt{feedback} & \texttt{id}, \texttt{user\_id}, \texttt{item\_id}, \texttt{thumbs}, \texttt{model\_version}, \texttt{created\_at} & \texttt{CHECK (thumbs IN (-1, 1))} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Sequence Diagram}
+\fig{sequence diagram.png}{End-to-End Sequence Diagram (Auth, Tag Extraction, Recommendations, Feedback)}{0.55}
+
+% ============================================================
+\section{Data Engineering and Machine Learning Models}
+% ============================================================
+
+\subsection{Multi-Domain Dataset Construction}
+The catalog merges three public Kaggle sources into \texttt{data/items.csv} (\textbf{3,001 curated items}):
+\begin{itemize}
+  \item \textbf{1,001 Steam Games:} Mapped via SteamSpy tags and genres (excluding non-game software and adult rows).
+  \item \textbf{1,000 TMDB Movies:} Mapped from JSON genre and plot keyword fields.
+  \item \textbf{1,000 Spotify Tracks:} Since Spotify tracks lack plot descriptions, genres are combined with deterministic \textbf{audio-feature rules}:
+    \begin{itemize}
+      \item $\text{Valence} \ge 0.75 \;\land\; \text{Energy} \ge 0.50 \;\rightarrow\;$ \texttt{uplifting}
+      \item $\text{Energy} \ge 0.80 \;\land\; \text{Danceability} \ge 0.60 \;\rightarrow\;$ \texttt{energetic}
+      \item $\text{Valence} < 0.30 \;\land\; \text{Energy} < 0.55 \;\rightarrow\;$ \texttt{melancholic}
+      \item $\text{Acousticness} \ge 0.75 \;\rightarrow\;$ \texttt{acoustic}; \quad $\text{Energy} \le 0.30 \;\rightarrow\;$ \texttt{relaxing}
+    \end{itemize}
+\end{itemize}
+All items are indexed strictly using a \textbf{48-tag vocabulary} (\textbf{15} genres, \textbf{9} themes, \textbf{10} music tags, and \textbf{14} universal mood/atmosphere bridge tags such as \texttt{dark}, \texttt{atmospheric}, \texttt{emotional}, and \texttt{uplifting}), capped at 6 tags per item.
+
+\subsection{Cold-Start Onboarding and Deterministic NLP}
+To prevent Day-1 cold start, new users choose at least 3 favorites per domain (stored as 5-star ratings, editable via a tabbed review slider) and optionally enter a free-text description ($\le 500$ chars). In \texttt{src/tag\_extraction.py}, word-boundary regexes and synonym dictionaries (e.g., \emph{``creepy''} $\rightarrow$ \texttt{horror}, \emph{``cyberpunk''} $\rightarrow$ \texttt{sci-fi}) map text deterministically offline against the 48-tag allowlist. When an \texttt{LLM\_API\_KEY} is configured, Gemini runs first with strict JSON validation against the same allowlist.
+
+\subsection{Dual Recommendation Engines}
+\subsubsection{Engine 1: Tag Match (TF-IDF + Cosine Similarity)}
+Each item is embedded as a TF-IDF vector across the 48 tags. Positive ratings ($\ge 3\star$) form a star-weighted average taste vector ($s_{\text{ratings}}$), while manual/extracted tags form $s_{\text{manual\_tags}}$. Both cosine similarities are blended into one ranked score:
+\[
+  \alpha = \min\!\left(\frac{\text{count of }\ge 3\star\text{ ratings across all 3 domains}}{10},\; 1.0\right), \qquad
+  \mathrm{Score}_{\text{TF-IDF}} = \alpha \cdot s_{\text{ratings}} + (1 - \alpha) \cdot s_{\text{manual\_tags}}
+\]
+At 0 likes, ranking relies 100\% on tags; once a user accumulates $10+$ positive ratings ($\ge 3\star$), $\alpha$ reaches $1.0$ and recommendations rely 100\% on weighted rating preferences. Rated items and dismissed items (\texttt{thumbs = -1}) are excluded, and post-processing caps each creator to at most 2 items for diversity.
+
+\subsubsection{Engine 2: Collaborative Filtering (TruncatedSVD)}
+Implemented in \texttt{src/collab\_recommender.py}, \texttt{TruncatedSVD(n\_components=16)} factorizes the sparse User $\times$ Item rating matrix centered at $2.5$ ($\text{val} - 2.5$, so $5\star = +2.5$ pulls similar items up and $1\star = -1.5$ pushes them down) without using any tags. Users are projected into 16 latent taste dimensions ($\mathbf{z}_u = \mathbf{v}_u \cdot \mathbf{V}^T$) and unseen items are scored by $\mathbf{z}_u \cdot \mathbf{V}_i$, capturing implicit cross-domain patterns.
+
+% ============================================================
+\section{Security, Privacy and Automated Testing}
+% ============================================================
+
+\subsection{Security and Privacy Controls}
+\begin{itemize}
+  \item \textbf{Argon2id Password Hashing:} Passwords (8--128 chars) use salted, memory-hard \texttt{\$argon2id\$} hashes; login returns uniform error messages to prevent user enumeration.
+  \item \textbf{HMAC-SHA256 Signed URL Tokens:} Browser refreshes use \texttt{?s=username.expiry.signature} verified in constant time (\texttt{hmac.compare\_digest}) before querying SQLite, preventing URL parameter spoofing (such as \texttt{?u=admin}).
+  \item \textbf{Brute-Force Protection:} 5 consecutive failed login attempts trigger a 30-second lockout.
+  \item \textbf{Injection \& Browser Defenses:} SQLAlchemy parameterized queries prevent SQL injection; \texttt{html.escape()} sanitizes all dynamic HTML cards and Admin tables against XSS; CORS and XSRF protections are enabled; Admin CSV exports sanitize formula prefixes (\texttt{=}, \texttt{+}, \texttt{-}, \texttt{@}).
+  \item \textbf{Privacy \& Cleanup:} \texttt{User.is\_public} restricts taste-matching visibility; account deletion enforces \texttt{ON DELETE CASCADE} across all child tables.
+\end{itemize}
+
+\subsection{Automated Software Tests (\texttt{pytest})}
+All \textbf{43 tests} pass across isolated in-memory SQLite databases and Streamlit \texttt{AppTest} UI smoke checks (\texttt{43 passed, 1 warning in 5.65s} locally; full report in \texttt{docs/test\_report.md}):
+
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{4.6cm}p{1.6cm}X@{}}
+\toprule
+\textbf{Test Suite} & \textbf{Count} & \textbf{Verified Behaviour} \\
+\midrule
+\texttt{test\_auth.py} & 8 & Argon2id hashing, validation, RBAC admin flag, signed tokens, 30s lockout \\
+\texttt{test\_evaluation.py} & 8 & Exact Precision@K, Recall@K, NDCG@K, coverage, diversity, dispersion, baselines \\
+\texttt{test\_profile\_service.py} & 6 & Description/tags, ratings, custom item caps, 5-star onboarding batches \\
+\texttt{test\_tags.py} & 5 & 48-tag vocabulary, tag cap at 6, Spotify audio rules, Steam exclusions \\
+\texttt{test\_collab\_recommender.py} & 4 & Tag-free SVD cross-domain scoring, cold start, \texttt{-1} exclusion, privacy flag \\
+\texttt{test\_tag\_extraction.py} & 4 & Synonyms, empty/length bounds, offline fallback without LLM key \\
+\texttt{test\_recommender.py} & 3 & TF-IDF cross-domain matching, domain filter, thumbs-down exclusion \\
+\texttt{test\_app\_smoke.py} & 2 & Blocks forged \texttt{?u=admin}/\texttt{?s=} on login gate; renders For You, Onboarding, SVD \\
+\texttt{test\_db.py} & 2 & \texttt{ON DELETE CASCADE} cleanup and 1--5 rating check constraint \\
+\texttt{test\_data\_prep.py} & 1 & Synthetic ETL column schema and excluded-genre filtering \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ============================================================
+\section{Offline Evaluation Results}
+% ============================================================
+
+Evaluated reproducibly with \texttt{seed=42} across \textbf{49 demo users} (\texttt{data/app.db}) using a \textbf{70/30 hold-out split} on favorites ($\ge 4\star$). Because users averaged \textbf{5.53} hidden test items inside 10 slots, the theoretical ceiling for Precision@10 is $\mathbf{0.553}$.
+
+\begin{center}
+\small
+\rowcolors{2}{soft!45}{white}
+\begin{tabularx}{\linewidth}{@{}p{4.6cm}cccc@{}}
+\toprule
+\textbf{Model / Protocol} & \textbf{Precision@10} & \textbf{Recall@10} & \textbf{NDCG@10} & \textbf{Coverage} \\
+\midrule
+Random Baseline & 0.0000 & 0.0000 & 0.0000 & 14.60\% \\
+Popularity Baseline & 0.0170 & 0.0274 & 0.0183 & 0.47\% \\
+PRISM TF-IDF (Cold-Start Desc Only) & 0.0383 & 0.0717 & 0.0603 & 4.93\% \\
+PRISM TF-IDF Hybrid (70/30) & 0.0383 & 0.0659 & 0.0680 & \textbf{10.83\%} \\
+\textbf{PRISM SVD (16 Factors, 70/30)} & \textbf{0.0766} & \textbf{0.1349} & \textbf{0.1138} & 7.23\% \\
+\midrule
+TF-IDF Cross-Domain (Games) & 0.0558 & 0.0644 & 0.0582 & 17.10\% \\
+TF-IDF Cross-Domain (Movies) & 0.0558 & 0.0969 & 0.1090 & 17.70\% \\
+TF-IDF Cross-Domain (Music) & 0.0093 & 0.0200 & 0.0109 & 13.20\% \\
+\textbf{SVD Cross-Domain (Games, no tags)} & \textbf{0.1791} & \textbf{0.2153} & \textbf{0.2061} & -- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Recommendation Accuracy:} SVD achieves a \textbf{4.5$\times$ improvement} over the Popularity baseline ($0.0766$ vs.\ $0.0170$) with a \textbf{57.4\% HitRate@10} (vs.\ $29.8\%$ for TF-IDF) and \textbf{0.1791 Precision@10} when predicting Games strictly from Movies and Music ratings.
+  \item \textbf{Tag Classifier (F22):} \texttt{OneVsRestClassifier(LogisticRegression)} trained on raw descriptions across 48 classes reaches \textbf{0.5832 Micro-F1} (\textbf{0.5010 Macro-F1}) on 586 test items.
+  \item \textbf{Runtime Performance:} Feed rendering runs in \textbf{$\sim$0.30\,s} thanks to \texttt{@st.cache\_resource} and top-25 batched display (well under the 2.0\,s target).
+\end{itemize}
+
+% ============================================================
+\section{Application Interfaces and Deployment}
+% ============================================================
+
+\subsection{User Interfaces}
+\fig{ui_login.png}{Sign-In screen with Argon2id password verification}{0.34}
+\fig{ui_signup.png}{Account Registration tab (3--30 char username, 8--128 char password, optional email)}{0.34}
+\fig{ui_onboarding.png}{Cold-Start Onboarding: free taste description and 3-domain item picker}{0.36}
+\fig{ui_for_you.png}{For You Discovery Feed: TF-IDF / SVD engine toggle, domain filters, shared tags, and feedback actions}{0.40}
+\fig{ui_profile_card.png}{Profile \& Library (Card view): taste description, 48-tag editor, rated library, and catalog explorer}{0.40}
+\fig{ui_profile_list.png}{Profile \& Library (List view): compact multi-item rating browse mode}{0.40}
+\fig{ui_settings.png}{Account Settings: Dark/Light theme toggle, Public/Private visibility, and Cascade Account Deletion}{0.36}
+
+\subsection{Administrator Dashboard}
+\fig{ui_admin_users.png}{Admin Dashboard (Users tab): 4 live KPIs, searchable user activity table, and confirmation-gated deletion}{0.40}
+\fig{ui_admin_catalog.png}{Admin Dashboard (Add to Catalog tab): direct 48-tag indexing into SQLite and \texttt{items.csv}}{0.38}
+
+\subsection{GitHub Deployment and Automated Testing}
+The source code is hosted at \url{https://github.com/Jordan-jn/Prism} with continuous integration configured in \texttt{.github/workflows/tests.yml} (running \texttt{pytest -q --tb=short} on Python 3.10, 3.11, and 3.12).
+
+\fig{git_deployment.png}{GitHub repository (\texttt{Jordan-jn/Prism}) with passing CI badge and structured project layout}{0.38}
+\fig{git_actions.png}{GitHub Actions CI workflow runs showing green passing test pipelines across commits}{0.38}
+
+\begin{tcolorbox}[colback=white,colframe=quiet,boxrule=0.5pt,arc=2pt]
+\small
+\begin{verbatim}
+PS C:\gl projet\project\reco-project> pytest -q --tb=short
+...........................................                              [100%]
+43 passed, 1 warning in 12.38s
+\end{verbatim}
+\end{tcolorbox}
+
+\IfFileExists{images/pytest_output.png}{\fig{pytest_output.png}{Automated verification: 43/43 pytest tests passing locally}{0.32}}{}
+
+% ============================================================
+\section{Limitations, Conclusion and Future Work}
+% ============================================================
+
+\subsection{Honest Limitations}
+\begin{enumerate}
+  \item \textbf{Synthetic Persona Cohort Bias:} Offline benchmarks rely on 49 synthetic demo profiles built over the same 48 tags, making recall and precision clean upper bounds rather than noisy real-world telemetry.
+  \item \textbf{Cross-Domain Music Transfer:} In TF-IDF, music achieves lower cross-domain transfer ($0.0093$ Precision@10) because Spotify audio lacks narrative/plot metadata and links only through mood tags.
+  \item \textbf{SQLite Concurrency:} SQLite enforces single-writer transactions, suitable for a single-node prototype but a bottleneck under heavy concurrent traffic.
+\end{enumerate}
+
+\subsection{Future Work}
+\begin{itemize}
+  \item \textbf{PostgreSQL + FastAPI:} Decouple the ML engines into a REST API backed by PostgreSQL for concurrent multi-user deployment.
+  \item \textbf{Dense \& Multi-Modal Embeddings:} Adopt Sentence-Transformers and continuous audio embeddings to bridge music descriptions more richly with games and film.
+  \item \textbf{Feedback-Trained Weights (F24) \& A/B Testing:} Use accumulated \texttt{+1 / -1} feedback and \texttt{model\_version} telemetry to train dynamic ranking weights and compare TF-IDF vs.\ SVD live.
+  \item \textbf{Community Discovery (F20, F21) \& LLM Explanations:} Activate public profile search and generate natural-language explanations for top recommendations.
+\end{itemize}
+
+\end{document}
